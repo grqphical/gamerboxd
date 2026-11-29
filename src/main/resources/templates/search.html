@@ -7,7 +7,7 @@
     <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
     <main class="container pt-4" style="max-width: 980px;">
-        <form th:action="@{/search}" method="get" class="d-flex gap-2 mb-4" role="search">
+        <form th:action="@{/search/games}" method="get" class="d-flex gap-2 mb-4" role="searchGames">
             <input type="search" name="q" class="form-control form-control-lg" th:value="${query}"
                 placeholder="Search for a game" aria-label="Search games" required th:autofocus="${#strings.isEmpty(query)}">
             <button type="submit" class="btn btn-primary px-4">Search</button>

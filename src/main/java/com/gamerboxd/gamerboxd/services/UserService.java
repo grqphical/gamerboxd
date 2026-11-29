@@ -67,6 +67,10 @@ public class UserService implements UserDetailsService {
         return userRepository.findAll(Sort.by("id"));
     }
 
+    public List<User> searchUsers(String query) {
+        return userRepository.findByUsernameContainingIgnoreCase(query, Sort.by("id"));
+    }
+
     @Transactional
     public void deleteUser(int id) { // Used in admin panel and later self account deletion
         // Likes and comments reference both reviews and users, so they go first
