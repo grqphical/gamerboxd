@@ -66,6 +66,17 @@ public class PlaylistService {
                 .toList();
     }
 
+    /**
+     * Sort a list by number of likes.
+     * @param playlists What is being sorted.
+     * @param ascending least -> most liked */
+    public List<PlaylistSummary> sortByLikes(List<PlaylistSummary> playlists, boolean ascending) {
+        Comparator<PlaylistSummary> comparator = Comparator.comparingLong(PlaylistSummary::likeCount);
+        return playlists.stream()
+                .sorted(ascending ? comparator : comparator.reversed())
+                .toList();
+    }
+
     public List<PlaylistSummary> getAllByUserId(int userId) {
         return playlistRepository.findSummariesByUserId(userId);
     }
