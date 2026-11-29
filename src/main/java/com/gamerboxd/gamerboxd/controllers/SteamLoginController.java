@@ -1,7 +1,6 @@
 package com.gamerboxd.gamerboxd.controllers;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -19,11 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
-import com.gamerboxd.gamerboxd.models.Game;
-import com.gamerboxd.gamerboxd.models.GameStatus;
 import com.gamerboxd.gamerboxd.models.SteamGame;
 import com.gamerboxd.gamerboxd.models.User;
-import com.gamerboxd.gamerboxd.services.GameService;
 import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.SteamLibraryLinkJobService;
 import com.gamerboxd.gamerboxd.services.SteamService;

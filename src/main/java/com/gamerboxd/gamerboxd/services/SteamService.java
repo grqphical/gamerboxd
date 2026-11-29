@@ -2,7 +2,6 @@ package com.gamerboxd.gamerboxd.services;
 
 import java.net.URI;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -15,10 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.models.SteamGame;
 
 import jakarta.servlet.http.HttpServletRequest;
