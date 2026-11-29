@@ -16,6 +16,9 @@ import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.ReviewService;
 import com.gamerboxd.gamerboxd.services.UserService;
+
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
@@ -66,7 +69,8 @@ public class SettingsController {
     @PostMapping("users/{id}/settings")
     public String updateSettings(
             @AuthenticationPrincipal AuthenticatedUser currentUser,
-            @PathVariable int id, Model model, @RequestParam Map<String, String> request) {
+            @PathVariable int id, Model model, @RequestParam Map<String, String> request,
+            HttpServletRequest httpRequest) {
         if (currentUser == null) {
             return "redirect:/login";
         }
@@ -103,6 +107,8 @@ public class SettingsController {
             model.addAttribute("error", exception.getMessage()); // no Null chekc
             return "users/settings";
         }
+
+        userService.refreshAuthenticatedUser(user, httpRequest);
 
         return "redirect:/users/" + id;
     }

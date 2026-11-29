@@ -1,6 +1,7 @@
 package com.gamerboxd.gamerboxd.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,11 +23,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
 import com.gamerboxd.gamerboxd.models.GameStatus;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserPrivacy;
@@ -161,6 +167,7 @@ class UserServiceTest {
         assertThrows(IllegalArgumentException.class, () -> userService.linkGoogleAccount("google-123", 1));
         verify(userRepository, never()).save(any());
     }
+
     private User john() {
         return new User(1, "john", "john@gmail.com", "old-hash", UserRole.USER);
     }
@@ -294,5 +301,26 @@ class UserServiceTest {
         userService.setGameStatuses(1, List.of(7, 9), GameStatus.PLAYED);
 
         assertEquals(Map.of(7, GameStatus.PLAYED, 9, GameStatus.PLAYED), john.getGameStatuses());
+    }
+
+    @Test
+    void refreshAuthenticatedUser_replacesPrincipalInContextAndSession() {
+        User john = new User(1, "johnny", "johnny@gmail.com", "pw", UserRole.USER);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+
+        userService.refreshAuthenticatedUser(john, request);
+
+        AuthenticatedUser principal = (AuthenticatedUser) SecurityContextHolder
+                .getContext().getAuthentication().getPrincipal();
+        assertEquals("johnny", principal.getDisplayName());
+
+        assertSame(SecurityContextHolder.getContext(),
+                request.getSession().getAttribute(
+                        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 }

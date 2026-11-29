@@ -76,7 +76,7 @@ public class UserService implements UserDetailsService {
         Comparator<User> comparator = Comparator.comparingInt(User::getId);
         return users.stream()
                 .sorted(ascending ? comparator : comparator.reversed())
-                .toList();       
+                .toList();
     }
 
     @Transactional
@@ -318,12 +318,16 @@ public class UserService implements UserDetailsService {
             newUser.setGoogleID(googleId);
             return userRepository.save(newUser);
         } catch (DataIntegrityViolationException e) {
-            // Lost a race with another sign-up using the same username, email or Google account
+            // Lost a race with another sign-up using the same username, email or Google
+            // account
             throw new IllegalArgumentException("That username or email is already taken.");
         }
     }
 
-    /** Throws IllegalArgumentException if the Google account belongs to another user. */
+    /**
+     * Throws IllegalArgumentException if the Google account belongs to another
+     * user.
+     */
     @Transactional
     public void linkGoogleAccount(String googleId, int userId) {
         Optional<User> owner = userRepository.findByGoogleID(googleId);
@@ -348,6 +352,19 @@ public class UserService implements UserDetailsService {
         for (int gameId : gameIds) {
             user.setGameStatus(gameId, status);
         }
+    }
+
+    public void refreshAuthenticatedUser(User user, HttpServletRequest request) {
+        AuthenticatedUser principal = new AuthenticatedUser(user);
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                principal, null, principal.getAuthorities());
+
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+
+        request.getSession().setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
     }
 
     /**
