@@ -31,6 +31,7 @@ import com.gamerboxd.gamerboxd.models.UserRole;
 import com.gamerboxd.gamerboxd.repositories.ReviewCommentRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewLikeRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewRepository;
+import com.gamerboxd.gamerboxd.repositories.UserFollowRepository;
 import com.gamerboxd.gamerboxd.repositories.UserRepository;
 import com.gamerboxd.gamerboxd.models.GameStatus;
 
@@ -49,15 +50,18 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
     private final ReviewLikeRepository reviewLikeRepository;
     private final ReviewCommentRepository reviewCommentRepository;
+    private final UserFollowRepository userFollowRepository;
 
     public UserService(UserRepository userRepository, ReviewRepository reviewRepository,
             PasswordEncoder passwordEncoder, ReviewLikeRepository reviewLikeRepository,
-            ReviewCommentRepository reviewCommentRepository) {
+            ReviewCommentRepository reviewCommentRepository, UserFollowRepository userFollowRepository) {
         this.reviewCommentRepository = reviewCommentRepository;
         this.userRepository = userRepository;
         this.reviewRepository = reviewRepository;
         this.passwordEncoder = passwordEncoder;
         this.reviewLikeRepository = reviewLikeRepository;
+        this.userFollowRepository = userFollowRepository;
+        
     }
 
     public Optional<User> getUserById(int id) {
@@ -87,6 +91,8 @@ public class UserService implements UserDetailsService {
         reviewLikeRepository.deleteByUserId(id);
         reviewCommentRepository.deleteByUserId(id);
         reviewRepository.deleteAll(reviewRepository.findAllByUserIdOrderByCreatedAtDesc(id));
+        userFollowRepository.deleteByFollowedUserId(id);
+        userFollowRepository.deleteByFollowingUserId(id);
         userRepository.deleteById(id);
     }
 
@@ -180,6 +186,7 @@ public class UserService implements UserDetailsService {
      * Updates a user from the user repository
      * Throws single IllegalArgumentException if any inputs are invalid
      */
+    @Transactional 
     public void updateSettings(
             User user,
             String username, String email, String password,
@@ -209,6 +216,8 @@ public class UserService implements UserDetailsService {
         final UserPrivacy updatedPrivacy = "private".equalsIgnoreCase(privacy)
                 ? UserPrivacy.PRIVATE
                 : UserPrivacy.PUBLIC;
+
+        boolean becamePrivate = updatedPrivacy == UserPrivacy.PRIVATE && user.getPrivacy() != UserPrivacy.PRIVATE;
 
         final String updatedDescription = description != null ? description : "";
         if (updatedDescription.length() > User.MAX_DESCRIPTION_LENGTH) {
@@ -247,7 +256,10 @@ public class UserService implements UserDetailsService {
         user.setPronouns(updatedPronouns);
 
         try {
-            userRepository.save(user);
+            userRepository.saveAndFlush(user);
+            if (becamePrivate) {
+                userFollowRepository.deleteByFollowedUserId(user.getId());
+            }
         } catch (DataIntegrityViolationException e) {
             // Lost a race with another sign-up using the same username or email (copied
             // from register)
