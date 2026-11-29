@@ -35,6 +35,7 @@ public class SearchController {
             @RequestParam(defaultValue = "false") boolean o,    // order: true = ascending,  false = descending
             @RequestParam(required = false) List<String> g,     // genres: List of genres to filter by.
             @RequestParam(defaultValue = "false") boolean m,    // maturity: Whether or not to filter out mature content.
+            @RequestParam(defaultValue = "1") int p,            // pages: How many pages there are
             Model model) {
 
         String query = q.trim();
@@ -67,18 +68,17 @@ public class SearchController {
         }
 
         // genres come from the unfiltered list so the checklist doesn't shrink
-        List<String> availableGenres = gameService.getGenres(sortedResults)
-                .stream().sorted().toList();
+        List<String> availableGenres = query.isEmpty() ? List.of() : gameService.getGenres(sortedResults).stream().sorted().toList();
 
         model.addAttribute("type", "games");
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("query", query);
-        model.addAttribute("results", filteredResults);
         model.addAttribute("availableGenres", availableGenres);
         model.addAttribute("selectedGenres", g == null ? List.of() : g);
         model.addAttribute("sort", s);
         model.addAttribute("ascending", o);
         model.addAttribute("hideMature", m);
+        addPaging(model, filteredResults, p, 21);
         return "search";
     }
 
@@ -87,7 +87,8 @@ public class SearchController {
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "relevance") String s, // sortingMethod: relevance, age
             @RequestParam(defaultValue = "false") boolean o,    // ascending: false = newest -> oldest
-            Model model) {
+            @RequestParam(defaultValue = "1") int p,            // pages: How many pages there are
+            Model model) {  
 
         String query = q.trim();
         List<User> results = query.isEmpty() ? List.of() : userService.searchUsers(query);
@@ -102,9 +103,9 @@ public class SearchController {
         model.addAttribute("type", "users");
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("query", query);
-        model.addAttribute("results", sortedResults);
         model.addAttribute("sort", s);
         model.addAttribute("ascending", o);
+        addPaging(model, sortedResults, p, 10);
         return "search";
     }
 
@@ -114,10 +115,11 @@ public class SearchController {
             @RequestParam(defaultValue = "relevance") String s, // sortingMethod: relevance, release, popularity
             @RequestParam(defaultValue = "false") boolean o,    // ascending: false = newest / most liked first
             @RequestParam(defaultValue = "false") boolean m,    // maturity: Whether or not to filter out mature content.
+            @RequestParam(defaultValue = "1") int p,            // pages: How many pages there are
             Model model) {
 
         String query = q.trim();
-        List<PlaylistSummary> results = playlistService.searchByTitle(query);
+        List<PlaylistSummary> results = query.isEmpty() ? List.of() : playlistService.searchByTitle(query);
 
         final boolean isAscending = o;
         List<PlaylistSummary> sortedResults;
@@ -138,7 +140,24 @@ public class SearchController {
         model.addAttribute("type", "playlists");
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("query", query);
-        model.addAttribute("results", filteredResults);
+        model.addAttribute("sort", s);
+        model.addAttribute("ascending", o);
+        model.addAttribute("hideMature", m);
+        addPaging(model, filteredResults, p, 10);
         return "search";
+    }
+
+    private <T> void addPaging(Model model, List<T> all, int p, int pageSize) {
+        int total = all.size();
+        int totalPages = Math.max(1, (int) Math.ceil(total / (double) pageSize));
+        int page = Math.min(Math.max(p, 1), totalPages); // clamp to a valid page
+
+        int from = (page - 1) * pageSize;
+        int to = Math.min(from + pageSize, total);
+
+        model.addAttribute("results", all.subList(from, to));
+        model.addAttribute("totalResults", total);
+        model.addAttribute("page", page);
+        model.addAttribute("totalPages", totalPages);
     }
 }

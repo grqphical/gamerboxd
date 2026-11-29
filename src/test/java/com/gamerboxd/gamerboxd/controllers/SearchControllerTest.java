@@ -45,9 +45,9 @@ class SearchControllerTest {
     @Test
     void search_trimsQueryAndShowsResults() throws Exception {
         List<Game> results = List.of(mock(Game.class));
-        when(gameService.getSearchResultsByName("portal", 20)).thenReturn(results);
+        when(gameService.getSearchResultsByName("portal", 500)).thenReturn(results);
 
-        mockMvc.perform(get("/search").param("q", "  portal "))
+        mockMvc.perform(get("/search/games").param("q", "  portal "))
                 .andExpect(status().isOk())
                 .andExpect(view().name("search"))
                 .andExpect(model().attribute("query", "portal"))
@@ -57,7 +57,7 @@ class SearchControllerTest {
     @ParameterizedTest
     @ValueSource(strings = { "", "   " })
     void search_blankQuery_skipsLookup(String q) throws Exception {
-        mockMvc.perform(get("/search").param("q", q))
+        mockMvc.perform(get("/search/games").param("q", q))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("query", ""))
                 .andExpect(model().attribute("results", List.of()));
@@ -67,7 +67,7 @@ class SearchControllerTest {
 
     @Test
     void search_missingQuery_skipsLookup() throws Exception {
-        mockMvc.perform(get("/search"))
+        mockMvc.perform(get("/search/games"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("results", List.of()));
 
