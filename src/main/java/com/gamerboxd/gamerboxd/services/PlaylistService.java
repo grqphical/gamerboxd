@@ -2,6 +2,11 @@ package com.gamerboxd.gamerboxd.services;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,6 +17,7 @@ import com.gamerboxd.gamerboxd.models.PlaylistItem;
 import com.gamerboxd.gamerboxd.models.PlaylistLike;
 import com.gamerboxd.gamerboxd.models.PlaylistSummary;
 import com.gamerboxd.gamerboxd.models.User;
+import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.repositories.PlaylistItemRepository;
 import com.gamerboxd.gamerboxd.repositories.PlaylistLikeRepository;
 import com.gamerboxd.gamerboxd.repositories.PlaylistRepository;
@@ -38,6 +44,63 @@ public class PlaylistService {
 
     public List<PlaylistSummary> getPublic() {
         return playlistRepository.findPublicSummaries();
+    }
+
+    /**
+     * Search for a playlist by its title. Very strict and there is no close results.
+     * @param query The playlists to search for. */
+    public List<PlaylistSummary> searchByTitle(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+
+        String needle = query.trim().toLowerCase();
+        return getPublic().stream()
+                .filter(p -> p.title().toLowerCase().contains(needle))
+                .toList();
+    }
+
+    /**
+     * Sort a list by creation order. Smaller id = older.
+     * @param playlists What is being sorted.
+     * @param ascending oldest -> newest */
+    public List<PlaylistSummary> sortById(List<PlaylistSummary> playlists, boolean ascending) {
+        Comparator<PlaylistSummary> comparator = Comparator.comparingInt(PlaylistSummary::id);
+        return playlists.stream()
+                .sorted(ascending ? comparator : comparator.reversed())
+                .toList();
+    }
+
+    /**
+     * Sort a list by number of likes.
+     * @param playlists What is being sorted.
+     * @param ascending least -> most liked */
+    public List<PlaylistSummary> sortByLikes(List<PlaylistSummary> playlists, boolean ascending) {
+        Comparator<PlaylistSummary> comparator = Comparator.comparingLong(PlaylistSummary::likeCount);
+        return playlists.stream()
+                .sorted(ascending ? comparator : comparator.reversed())
+                .toList();
+    }
+
+    public List<PlaylistSummary> removeMaturePlaylists(List<PlaylistSummary> playlists) {
+        List<PlaylistSummary> safePlaylists = new ArrayList<>();
+
+        for (PlaylistSummary playlist : playlists) {
+            List<Integer> gameIds = new ArrayList<>();
+            for (PlaylistItem item : getItems(playlist.id())) {
+                gameIds.add(item.getGameId());
+            }
+
+            List<Game> games = new ArrayList<>(gameService.getGamesByIDs(gameIds).values());
+            List<Game> safeGames = gameService.removeMatureGames(games);
+
+            // If any game was removed, this playlist has a mature game in it
+            if (safeGames.size() == games.size()) {
+                safePlaylists.add(playlist);
+            }
+        }
+
+        return safePlaylists;
     }
 
     public List<PlaylistSummary> getAllByUserId(int userId) {
@@ -110,7 +173,10 @@ public class PlaylistService {
         itemRepository.delete(getOwnedItem(playlistId, userId, itemId));
     }
 
-    /** Likes the playlist if not liked yet, otherwise removes the like. Returns true if now liked. */
+    /**
+     * Likes the playlist if not liked yet, otherwise removes the like. Returns true
+     * if now liked.
+     */
     public boolean toggleLike(int playlistId, int userId) {
         Playlist playlist = getVisible(playlistId, userId);
         Optional<PlaylistLike> existing = likeRepository.findByPlaylistIdAndUserId(playlistId, userId);

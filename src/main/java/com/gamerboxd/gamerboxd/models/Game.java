@@ -25,6 +25,7 @@ import jakarta.persistence.Table;
  *      "summary": ...,
  *      "first_release_date": ...,
  *      "rating": ...,
+ *      "rating_count": ...,
  *      "genres": [...],
  *      "artworks": [...],
  *      "cover": ...
@@ -45,29 +46,33 @@ public class Game {
     private String summary;
     private String releaseDate;
     private Double ratingIGDB;
+    private int numRatingsIGDB; // total ratings count from IGDB, an acceptable measure of how popular a game is.
     private Double ratingGamerboxd;
     private int numRatingsGamerboxd; // the number of ratings done with the gamerboxd review system.
-    private List<String> genres;        // api returns strings so will have to call a different api to translate them
+    private List<String> genres;        // api returns strings so will have to call a different api to translate them.
     private List<String> artworkLinks;
     private List<String> platforms;
     private String coverLink;
+    private List<String> themes;
 
     public Game() {}
 
-    public Game(int id, String name, String summary, String releaseDate, Double ratingIGDB, Double ratingGamerboxd,
-            List<String> genres, List<String> artworkLinks, List<String> platforms, String coverLink) {
+    public Game(int id, String name, String summary, String releaseDate, Double ratingIGDB, int numRatingsIGDB, Double ratingGamerboxd,
+            List<String> genres, List<String> artworkLinks, List<String> platforms, String coverLink, List<String> themes) {
         this.id = id;
         this.name = name;
         this.summary = summary;
         this.releaseDate = releaseDate;
         this.ratingIGDB = ratingIGDB;
+        this.numRatingsIGDB = numRatingsIGDB;
         this.ratingGamerboxd = ratingGamerboxd;
         this.genres = genres;
         this.artworkLinks = artworkLinks;
         this.platforms = platforms;
         this.coverLink = coverLink;
+        this.themes = themes;
     }
- 
+
     public int getId() {
         return id;
     }
@@ -86,6 +91,10 @@ public class Game {
 
     public Double getRatingIGDB() {
         return ratingIGDB;
+    }
+
+    public int getNumRatingsIGDB() {
+        return numRatingsIGDB;
     }
 
     public Double getRatingGamerboxd() {
@@ -110,6 +119,10 @@ public class Game {
 
     public String getCoverLink() {
         return coverLink;
+    }
+     
+    public List<String> getThemes() {
+        return themes;
     }
 
     /** Dont use this, use the one in GameService */

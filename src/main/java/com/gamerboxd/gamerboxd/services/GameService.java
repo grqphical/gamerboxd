@@ -1,6 +1,10 @@
 package com.gamerboxd.gamerboxd.services;
 
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -84,9 +88,8 @@ public class GameService {
      * - Skips the cache to make sure results are unified. <br>
      * - Merges in the cached Gamerboxd ratings, as IGDB knows nothing about them.
      * 
-     * @param name  the name of the game you want to search
-     * @param limit maximum number of search results you want back
-     */
+     * @param name  the name of the game you want to search.
+     * @param limit maximum number of search results you want back */
     public List<Game> getSearchResultsByName(String name, int limit) {
         List<Game> results = igdbService.getSearchResults(name, limit);
 
@@ -100,11 +103,95 @@ public class GameService {
                 return g;
             }
             return new Game(g.getId(), g.getName(), g.getSummary(), g.getReleaseDate(),
-                    g.getRatingIGDB(), c.getRatingGamerboxd(),
-                    g.getGenres(), g.getArtworkLinks(), g.getPlatforms(), g.getCoverLink());
+                    g.getRatingIGDB(), g.getNumRatingsIGDB(), c.getRatingGamerboxd(),
+                    g.getGenres(), g.getArtworkLinks(), g.getPlatforms(), g.getCoverLink(), g.getThemes());
         }).toList();
     }
 
+    /** 
+     * List of games by popularity (from number of igdb ratings). 
+     * @param games games to sort. 
+     * @param ascending least to most popular. */
+    public List<Game> sortByPopularity(List<Game> games, boolean ascending) {
+        Comparator<Game> comparator = Comparator.comparingInt(Game::getNumRatingsIGDB);
+        return games.stream().sorted(ascending ? comparator : comparator.reversed()).toList();
+    }
+
+    /** 
+     * List of games by release date.
+     * @param games to sort.
+     * @param ascending oldest -> newest */
+    public List<Game> sortByReleaseDate(List<Game> games, boolean ascending) {
+        Comparator<String> direction = ascending 
+                                     ? Comparator.naturalOrder() 
+                                     : Comparator.reverseOrder();
+
+        return games.stream()
+                .sorted(Comparator.comparing(Game::getReleaseDate, Comparator.nullsLast(direction)))
+                .toList();
+    }
+
+    /**
+     *  List of games by rating, tie break with igdb rating 
+     * @param games games to sort.
+     * @param ascending sorted from lowest to highest */
+    public List<Game> sortByRating(List<Game> games, boolean ascending) {
+        Comparator<Double> dir = Comparator.nullsLast(ascending
+                               ? Comparator.<Double>naturalOrder()
+                               : Comparator.<Double>reverseOrder());
+
+        return games.stream()
+                .sorted(Comparator.comparing(Game::getRatingGamerboxd, dir)
+                        .thenComparing(Game::getRatingIGDB, dir))
+                .toList();
+    }
+
+    public List<Game> removeMatureGames(List<Game> games) {
+        return games.stream()
+                .filter(g -> g.getThemes() == null
+                        || g.getThemes().stream().noneMatch("Erotic"::equalsIgnoreCase))
+                .toList();
+    }
+
+    /**
+     * @param games A list of games 
+     * @return A list of genres that are contained in the games, sorted by appearance count.
+     */
+    public List<String> getGenres(List<Game> games) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+
+        for (Game game : games) {
+            if (game.getGenres() == null) {
+                continue;
+            }
+
+            for (String genre : new LinkedHashSet<>(game.getGenres())) {
+                counts.merge(genre, 1, Integer::sum);
+            }
+        }
+
+        return counts.entrySet().stream()
+            .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+            .map(Map.Entry::getKey)
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * @param games A list of games, ideally as close to the amount of games as the IGDB limit.
+     * @param genre The genres we want to keep. Remove a game from the list if it doesnt include all of the genres in `genre`.
+     * @return a new List of games that have every genre in genres.
+     */
+    public List<Game> filterByGenre(List<Game> games, List<String> genres) {
+        if (genres == null || genres.isEmpty()) {
+            return games;
+        }
+
+        return games.stream()
+                .filter(game -> game.getGenres() != null
+                        && new HashSet<>(game.getGenres()).containsAll(genres))
+                .toList();
+    }
+    
     /**
      * Iteratively update the id's associated `Game`'s ratingGamerboxd using:
      * 
@@ -116,8 +203,7 @@ public class GameService {
      * @param rating The star rating in [0, 5] (star rating).
      * @param adding Choice whether to add rating to total or remove it
      * @exception IllegalArgumentException for `rating` not in desired range.
-     * @exception IllegalArgumentException for bad `igdbId`.
-     */
+     * @exception IllegalArgumentException for bad `igdbId`. */
     public void updateGameRating(int igdbID, int rating, boolean adding) {
         if (rating < 0 || rating > 5) {
             throw new IllegalArgumentException(

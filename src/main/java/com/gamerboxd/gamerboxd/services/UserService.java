@@ -2,6 +2,7 @@ package com.gamerboxd.gamerboxd.services;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -65,6 +66,17 @@ public class UserService implements UserDetailsService {
 
     public List<User> getAllUsers() {
         return userRepository.findAll(Sort.by("id"));
+    }
+
+    public List<User> searchUsers(String query) {
+        return userRepository.findByUsernameContainingIgnoreCase(query, Sort.by("id"));
+    }
+
+    public List<User> sortByID(List<User> users, boolean ascending) {
+        Comparator<User> comparator = Comparator.comparingInt(User::getId);
+        return users.stream()
+                .sorted(ascending ? comparator : comparator.reversed())
+                .toList();       
     }
 
     @Transactional

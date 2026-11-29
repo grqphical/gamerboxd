@@ -22,17 +22,23 @@ import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.services.GameService;
 import com.gamerboxd.gamerboxd.services.NotificationService;
+import com.gamerboxd.gamerboxd.services.UserService;
+import com.gamerboxd.gamerboxd.services.PlaylistService;
 
 class SearchControllerTest {
     private GameService gameService;
     private NotificationService notificationService;
+    private UserService userService;
+    private PlaylistService playlistService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         gameService = mock(GameService.class);
         notificationService = mock(NotificationService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new SearchController(gameService, notificationService))
+        userService = mock(UserService.class);
+        playlistService = mock(PlaylistService.class);
+        mockMvc = MockMvcBuilders.standaloneSetup(new SearchController(gameService, notificationService, userService, playlistService))
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 // the "search" view shares its name with the /search URL, which the default resolver rejects
                 .setViewResolvers(new InternalResourceViewResolver("/templates/", ".html"))
@@ -42,9 +48,9 @@ class SearchControllerTest {
     @Test
     void search_trimsQueryAndShowsResults() throws Exception {
         List<Game> results = List.of(mock(Game.class));
-        when(gameService.getSearchResultsByName("portal", 20)).thenReturn(results);
+        when(gameService.getSearchResultsByName("portal", 500)).thenReturn(results);
 
-        mockMvc.perform(get("/search").param("q", "  portal "))
+        mockMvc.perform(get("/search/games").param("q", "  portal "))
                 .andExpect(status().isOk())
                 .andExpect(view().name("search"))
                 .andExpect(model().attribute("query", "portal"))
@@ -54,7 +60,7 @@ class SearchControllerTest {
     @ParameterizedTest
     @ValueSource(strings = { "", "   " })
     void search_blankQuery_skipsLookup(String q) throws Exception {
-        mockMvc.perform(get("/search").param("q", q))
+        mockMvc.perform(get("/search/games").param("q", q))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("query", ""))
                 .andExpect(model().attribute("results", List.of()));
@@ -64,7 +70,7 @@ class SearchControllerTest {
 
     @Test
     void search_missingQuery_skipsLookup() throws Exception {
-        mockMvc.perform(get("/search"))
+        mockMvc.perform(get("/search/games"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("results", List.of()));
 
