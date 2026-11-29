@@ -13,17 +13,20 @@ import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.models.PlaylistSummary;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.services.GameService;
+import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.UserService;
 import com.gamerboxd.gamerboxd.services.PlaylistService;
 
 @Controller
 public class SearchController {
     private final GameService gameService;
+    private final NotificationService notificationService;
     private final UserService userService;
     private final PlaylistService playlistService;
 
-    public SearchController(GameService gameService, UserService userService, PlaylistService playlistService) {
+    public SearchController(GameService gameService, NotificationService notificationService, UserService userService, PlaylistService playlistService) {
         this.gameService = gameService;
+        this.notificationService = notificationService;
         this.userService = userService;
         this.playlistService = playlistService;
     }
@@ -144,6 +147,9 @@ public class SearchController {
         model.addAttribute("ascending", o);
         model.addAttribute("hideMature", m);
         addPaging(model, filteredResults, p, 10);
+        if (currentUser != null)
+            model.addAttribute("notificationCount",
+                    notificationService.getUserNotificationUnreadCount(currentUser.getId()));
         return "search";
     }
 
