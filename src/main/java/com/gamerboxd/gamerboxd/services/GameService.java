@@ -89,8 +89,7 @@ public class GameService {
      * - Merges in the cached Gamerboxd ratings, as IGDB knows nothing about them.
      * 
      * @param name  the name of the game you want to search.
-     * @param limit maximum number of search results you want back.
-     * @param offset number of games to skip before returning results */
+     * @param limit maximum number of search results you want back */
     public List<Game> getSearchResultsByName(String name, int limit) {
         List<Game> results = igdbService.getSearchResults(name, limit);
 

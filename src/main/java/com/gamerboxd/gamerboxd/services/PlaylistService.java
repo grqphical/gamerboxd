@@ -2,7 +2,11 @@ package com.gamerboxd.gamerboxd.services;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,6 +17,7 @@ import com.gamerboxd.gamerboxd.models.PlaylistItem;
 import com.gamerboxd.gamerboxd.models.PlaylistLike;
 import com.gamerboxd.gamerboxd.models.PlaylistSummary;
 import com.gamerboxd.gamerboxd.models.User;
+import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.repositories.PlaylistItemRepository;
 import com.gamerboxd.gamerboxd.repositories.PlaylistLikeRepository;
 import com.gamerboxd.gamerboxd.repositories.PlaylistRepository;
@@ -75,6 +80,27 @@ public class PlaylistService {
         return playlists.stream()
                 .sorted(ascending ? comparator : comparator.reversed())
                 .toList();
+    }
+
+    public List<PlaylistSummary> removeMaturePlaylists(List<PlaylistSummary> playlists) {
+        List<PlaylistSummary> safePlaylists = new ArrayList<>();
+
+        for (PlaylistSummary playlist : playlists) {
+            List<Integer> gameIds = new ArrayList<>();
+            for (PlaylistItem item : getItems(playlist.id())) {
+                gameIds.add(item.getGameId());
+            }
+
+            List<Game> games = new ArrayList<>(gameService.getGamesByIDs(gameIds).values());
+            List<Game> safeGames = gameService.removeMatureGames(games);
+
+            // If any game was removed, this playlist has a mature game in it
+            if (safeGames.size() == games.size()) {
+                safePlaylists.add(playlist);
+            }
+        }
+
+        return safePlaylists;
     }
 
     public List<PlaylistSummary> getAllByUserId(int userId) {

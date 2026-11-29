@@ -22,17 +22,20 @@ import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.services.GameService;
 import com.gamerboxd.gamerboxd.services.UserService;
+import com.gamerboxd.gamerboxd.services.PlaylistService;
 
 class SearchControllerTest {
     private GameService gameService;
     private UserService userService;
+    private PlaylistService playlistService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         gameService = mock(GameService.class);
         userService = mock(UserService.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new SearchController(gameService, userService))
+        playlistService = mock(PlaylistService.class);
+        mockMvc = MockMvcBuilders.standaloneSetup(new SearchController(gameService, userService, playlistService))
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 // the "search" view shares its name with the /search URL, which the default resolver rejects
                 .setViewResolvers(new InternalResourceViewResolver("/templates/", ".html"))

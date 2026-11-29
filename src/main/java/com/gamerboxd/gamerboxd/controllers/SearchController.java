@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
 import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.models.PlaylistSummary;
+import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.services.GameService;
 import com.gamerboxd.gamerboxd.services.UserService;
 import com.gamerboxd.gamerboxd.services.PlaylistService;
@@ -55,7 +56,7 @@ public class SearchController {
         }
 
         List<Game> filteredResults;
-        if (g != null) {
+        if (g != null && !g.isEmpty()) {
             filteredResults = gameService.filterByGenre(sortedResults, g);
         } else {
             filteredResults = sortedResults;
@@ -65,30 +66,54 @@ public class SearchController {
             filteredResults = gameService.removeMatureGames(filteredResults);
         }
 
+        // genres come from the unfiltered list so the checklist doesn't shrink
+        List<String> availableGenres = gameService.getGenres(sortedResults)
+                .stream().sorted().toList();
+
         model.addAttribute("type", "games");
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("query", query);
         model.addAttribute("results", filteredResults);
+        model.addAttribute("availableGenres", availableGenres);
+        model.addAttribute("selectedGenres", g == null ? List.of() : g);
+        model.addAttribute("sort", s);
+        model.addAttribute("ascending", o);
+        model.addAttribute("hideMature", m);
         return "search";
     }
 
     @GetMapping("/search/users")
     public String searchUsers(@AuthenticationPrincipal AuthenticatedUser currentUser,
-            @RequestParam(defaultValue = "") String q, 
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "relevance") String s, // sortingMethod: relevance, age
+            @RequestParam(defaultValue = "false") boolean o,    // ascending: false = newest -> oldest
             Model model) {
+
+        String query = q.trim();
+        List<User> results = query.isEmpty() ? List.of() : userService.searchUsers(query);
+
+        List<User> sortedResults;
+        if (s.equals("age")) {
+            sortedResults = userService.sortByID(results, o);
+        } else {
+            sortedResults = results;
+        }
 
         model.addAttribute("type", "users");
         model.addAttribute("currentUser", currentUser);
-        model.addAttribute("query", q);
-        model.addAttribute("results", q.isBlank() ? List.of() : userService.searchUsers(q));
+        model.addAttribute("query", query);
+        model.addAttribute("results", sortedResults);
+        model.addAttribute("sort", s);
+        model.addAttribute("ascending", o);
         return "search";
     }
 
     @GetMapping("/search/playlists")
     public String searchPlaylists(@AuthenticationPrincipal AuthenticatedUser currentUser,
-            @RequestParam(defaultValue = "") String q,                      // search query
-            @RequestParam(name = "s", defaultValue = "relevance") String s, // sortingMethod: relevance, release, popularity
-            @RequestParam(name = "o", defaultValue = "false") boolean o,    // ascending: false = newest / most liked first
+            @RequestParam(defaultValue = "") String q,          // search query
+            @RequestParam(defaultValue = "relevance") String s, // sortingMethod: relevance, release, popularity
+            @RequestParam(defaultValue = "false") boolean o,    // ascending: false = newest / most liked first
+            @RequestParam(defaultValue = "false") boolean m,    // maturity: Whether or not to filter out mature content.
             Model model) {
 
         String query = q.trim();
@@ -102,10 +127,18 @@ public class SearchController {
             default           -> sortedResults = results;
         };
 
+        List<PlaylistSummary> filteredResults;
+        if (m) {
+            filteredResults = playlistService.removeMaturePlaylists(sortedResults);
+        }
+        else {
+            filteredResults = sortedResults;
+        }
+
         model.addAttribute("type", "playlists");
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("query", query);
-        model.addAttribute("results", sortedResults);
+        model.addAttribute("results", filteredResults);
         return "search";
     }
 }
