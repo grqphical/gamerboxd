@@ -6,14 +6,31 @@
 <body>
     <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-    <main class="container pt-4" style="max-width: 980px;">
-        <form th:action="@{/search/games}" method="get" class="d-flex gap-2 mb-4" role="searchGames">
+    <main class="container pt-4" style="max-width: 980px;" th:with="isUsers=${type == 'users'}">
+
+        <!-- Games / Users toggle -->
+        <ul class="nav nav-pills mb-3">
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${!isUsers} ? 'active'"
+                    th:href="${'/search/games?q=' + #strings.replace(#uris.escapeQueryParam(query), '%20', '+')}">Games</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${isUsers} ? 'active'"
+                    th:href="${'/search/users?q=' + #strings.replace(#uris.escapeQueryParam(query), '%20', '+')}">Users</a>
+            </li>
+        </ul>
+
+        <form th:action="@{/search/{type}(type=${type})}" method="get" class="d-flex gap-2 mb-4" role="search">
             <input type="search" name="q" class="form-control form-control-lg" th:value="${query}"
-                placeholder="Search for a game" aria-label="Search games" required th:autofocus="${#strings.isEmpty(query)}">
+                th:placeholder="${isUsers} ? 'Search for a user' : 'Search for a game'"
+                th:aria-label="${isUsers} ? 'Search users' : 'Search games'"
+                required th:autofocus="${#strings.isEmpty(query)}">
             <button type="submit" class="btn btn-primary px-4">Search</button>
         </form>
 
-        <p class="text-muted" th:if="${#strings.isEmpty(query)}">Search by title to find a game to review or add to a playlist.</p>
+        <p class="text-muted" th:if="${#strings.isEmpty(query)}"
+           th:text="${isUsers} ? 'Search by username to find other users.' : 'Search by title to find a game to review or add to a playlist.'">
+        </p>
 
         <th:block th:unless="${#strings.isEmpty(query)}">
             <div class="section-title">
@@ -23,22 +40,52 @@
                     for “<span th:text="${query}">query</span>”
                 </h2>
             </div>
-            <p class="text-muted" th:if="${#lists.isEmpty(results)}">
-                No games found. Try a different name or check the spelling.
-            </p>
-            <div class="poster-grid">
-                <div th:each="g : ${results}">
-                    <a th:replace="~{fragments/components :: poster(${g})}"></a>
-                    <div class="poster-caption">
-                        <a class="name" th:href="@{/games/{id}(id=${g.id})}" th:text="${g.name}">Game name</a>
-                        <div class="meta">
-                            <span th:text="${g.releaseDate ?: 'TBA'}">2020</span>
-                            <span class="stars" th:if="${g.ratingGamerboxd != null and g.ratingGamerboxd > 0}"
-                                th:text="|★ ${#numbers.formatDecimal(g.ratingGamerboxd, 1, 1)}|">★ 4.2</span>
+
+            <!-- GAMES -->
+            <th:block th:unless="${isUsers}">
+                <p class="text-muted" th:if="${#lists.isEmpty(results)}">
+                    No games found. Try a different name or check the spelling.
+                </p>
+                <div class="poster-grid">
+                    <div th:each="g : ${results}">
+                        <a th:replace="~{fragments/components :: poster(${g})}"></a>
+                        <div class="poster-caption">
+                            <a class="name" th:href="@{/games/{id}(id=${g.id})}" th:text="${g.name}">Game name</a>
+                            <div class="meta">
+                                <span th:text="${g.releaseDate ?: 'TBA'}">2020</span>
+                                <span class="stars" th:if="${g.ratingGamerboxd != null and g.ratingGamerboxd > 0}"
+                                    th:text="|★ ${#numbers.formatDecimal(g.ratingGamerboxd, 1, 1)}|">★ 4.2</span>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </th:block>
+
+            <!-- USERS -->
+            <th:block th:if="${isUsers}">
+                <p class="text-muted" th:if="${#lists.isEmpty(results)}">
+                    No users found. Try a different name or check the spelling.
+                </p>
+                <div class="list-group">
+                    <a th:each="u : ${results}" th:href="@{/users/{id}(id=${u.id})}"
+                       class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+                        <!-- initial avatar (no profile picture field on User) -->
+                        <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center flex-shrink-0 fw-bold"
+                             style="width: 48px; height: 48px;"
+                             th:text="${#strings.toUpperCase(#strings.substring(u.username, 0, 1))}">U</div>
+                        <div class="min-w-0">
+                            <div>
+                                <span class="fw-semibold" th:text="${u.username}">username</span>
+                                <span class="text-muted small ms-1" th:if="${!#strings.isEmpty(u.pronouns)}"
+                                      th:text="${u.pronouns}">x / y</span>
+                            </div>
+                            <div class="text-muted small text-truncate"
+                                 th:if="${!#strings.isEmpty(u.description) and u.privacy?.name() != 'PRIVATE'}"
+                                 th:text="${u.description}">Description</div>
+                        </div>
+                    </a>
+                </div>
+            </th:block>
         </th:block>
     </main>
     <th:block th:replace="~{fragments/layout :: footer}"></th:block>

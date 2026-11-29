@@ -69,8 +69,12 @@ public class SearchController {
     }
 
     @GetMapping("/search/users")
-    public String searchUsers(@RequestParam(defaultValue = "") String q, Model model) {
+    public String searchUsers(@AuthenticationPrincipal AuthenticatedUser currentUser,
+            @RequestParam(defaultValue = "") String q, 
+            Model model) {
+
         model.addAttribute("type", "users");
+        model.addAttribute("currentUser", currentUser);
         model.addAttribute("query", q);
         model.addAttribute("results", q.isBlank() ? List.of() : userService.searchUsers(q));
         return "search";
