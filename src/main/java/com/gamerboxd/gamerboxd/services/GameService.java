@@ -1,12 +1,15 @@
 package com.gamerboxd.gamerboxd.services;
 
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.Comparator;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -148,6 +151,45 @@ public class GameService {
         return games.stream()
                 .filter(g -> g.getThemes() == null
                         || g.getThemes().stream().noneMatch("Erotic"::equalsIgnoreCase))
+                .toList();
+    }
+
+    /**
+     * @param games A list of games 
+     * @return A list of genres that are contained in the games, sorted by appearance count.
+     */
+    public List<String> getGenres(List<Game> games) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+
+        for (Game game : games) {
+            if (game.getGenres() == null) {
+                continue;
+            }
+
+            for (String genre : new LinkedHashSet<>(game.getGenres())) {
+                counts.merge(genre, 1, Integer::sum);
+            }
+        }
+
+        return counts.entrySet().stream()
+            .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+            .map(Map.Entry::getKey)
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * @param games A list of games, ideally as close to the amount of games as the IGDB limit.
+     * @param genre The genres we want to keep. Remove a game from the list if it doesnt include all of the genres in `genre`.
+     * @return a new List of games that have every genre in genres.
+     */
+    public List<Game> filterByGenre(List<Game> games, List<String> genres) {
+        if (genres == null || genres.isEmpty()) {
+            return games;
+        }
+
+        return games.stream()
+                .filter(game -> game.getGenres() != null
+                        && new HashSet<>(game.getGenres()).containsAll(genres))
                 .toList();
     }
     
