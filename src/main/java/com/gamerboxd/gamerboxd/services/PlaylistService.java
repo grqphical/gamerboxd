@@ -2,6 +2,7 @@ package com.gamerboxd.gamerboxd.services;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Comparator;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,31 @@ public class PlaylistService {
 
     public List<PlaylistSummary> getPublic() {
         return playlistRepository.findPublicSummaries();
+    }
+
+    /**
+     * Search for a playlist by its title. Very strict and there is no close results.
+     * @param query The playlists to search for. */
+    public List<PlaylistSummary> searchByTitle(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+
+        String needle = query.trim().toLowerCase();
+        return getPublic().stream()
+                .filter(p -> p.title().toLowerCase().contains(needle))
+                .toList();
+    }
+
+    /**
+     * Sort a list by creation order. Smaller id = older.
+     * @param playlists What is being sorted.
+     * @param ascending oldest -> newest */
+    public List<PlaylistSummary> sortById(List<PlaylistSummary> playlists, boolean ascending) {
+        Comparator<PlaylistSummary> comparator = Comparator.comparingInt(PlaylistSummary::id);
+        return playlists.stream()
+                .sorted(ascending ? comparator : comparator.reversed())
+                .toList();
     }
 
     public List<PlaylistSummary> getAllByUserId(int userId) {
@@ -110,7 +136,10 @@ public class PlaylistService {
         itemRepository.delete(getOwnedItem(playlistId, userId, itemId));
     }
 
-    /** Likes the playlist if not liked yet, otherwise removes the like. Returns true if now liked. */
+    /**
+     * Likes the playlist if not liked yet, otherwise removes the like. Returns true
+     * if now liked.
+     */
     public boolean toggleLike(int playlistId, int userId) {
         Playlist playlist = getVisible(playlistId, userId);
         Optional<PlaylistLike> existing = likeRepository.findByPlaylistIdAndUserId(playlistId, userId);
