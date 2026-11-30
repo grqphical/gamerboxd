@@ -1,7 +1,10 @@
 package com.gamerboxd.gamerboxd.controllers;
 
+import java.time.Duration;
 import java.util.List;
 
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -25,6 +28,9 @@ public class SearchController {
     private final UserService userService;
     private final PlaylistService playlistService;
     private final SearchSuggestionService searchSuggestionService;
+
+    // Reject absurdly long input before doing any work on it.
+    private static final int MAX_RAW_LENGTH = 200;
 
     public SearchController(GameService gameService, NotificationService notificationService, UserService userService,
             PlaylistService playlistService, SearchSuggestionService searchSuggestionService) {
@@ -174,5 +180,16 @@ public class SearchController {
         model.addAttribute("totalResults", total);
         model.addAttribute("page", page);
         model.addAttribute("totalPages", totalPages);
+    }
+
+    @GetMapping("/search/suggestions")
+    public ResponseEntity<List<String>> suggestions(@RequestParam("q") String q) {
+        List<String> result = q.length() > MAX_RAW_LENGTH
+                ? List.of()
+                : searchSuggestionService.getSuggestions(q);
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic())
+                .body(result);
     }
 }
