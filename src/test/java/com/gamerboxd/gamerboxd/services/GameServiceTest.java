@@ -111,7 +111,7 @@ class GameServiceTest {
     void search_mergesOurRatingIntoCachedResultsOnly() {
         Game cached = game(7, "Portal");
         cached.updateRatingGamerboxd(4);
-        when(igdbService.getSearchResults("portal", 10)).thenReturn(List.of(game(7, "Portal"), game(8, "Portal 2")));
+        when(igdbService.getSearchCandidates("portal", true)).thenReturn(List.of(game(7, "Portal"), game(8, "Portal 2")));
         when(gameRepository.findAllById(List.of(7, 8))).thenReturn(List.of(cached));
 
         List<Game> results = gameService.getSearchResultsByName("portal", 10);

@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,6 +15,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import com.gamerboxd.gamerboxd.models.Game;
+import com.gamerboxd.gamerboxd.utilities.GameSearchRanker;
 import com.gamerboxd.gamerboxd.repositories.GameRepository;
 
 @Service
@@ -88,8 +90,11 @@ public class GameService {
      * 
      * @param name  the name of the game you want to search.
      * @param limit maximum number of search results you want back */
+    /** Best matches for a typed name, most likely first. See {@link GameSearchRanker}. */
     public List<Game> getSearchResultsByName(String name, int limit) {
-        List<Game> results = igdbService.getSearchResults(name, limit);
+        List<Game> results = GameSearchRanker.rank(name, igdbService.getSearchCandidates(name, true)).stream()
+                .limit(limit)
+                .toList();
 
         List<Integer> ids = results.stream().map(Game::getId).toList();
         Map<Integer, Game> cached = gameRepository.findAllById(ids).stream()
@@ -104,6 +109,32 @@ public class GameService {
                     g.getRatingIGDB(), g.getNumRatingsIGDB(), c.getRatingGamerboxd(),
                     g.getGenres(), g.getArtworkLinks(), g.getPlatforms(), g.getCoverLink(), g.getThemes());
         }).toList();
+    }
+
+    private static final int SUGGESTIONS = 6;
+    private static final int SUGGESTION_CACHE_SIZE = 500;
+    // Autocomplete fires on nearly every keystroke; most prefixes repeat, so keep recent answers
+    private final Map<String, List<Game>> suggestionCache = Collections.synchronizedMap(
+            new LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, List<Game>> eldest) {
+                    return size() > SUGGESTION_CACHE_SIZE;
+                }
+            });
+
+    /** Likely games for a half-typed search, most popular first. */
+    public List<Game> getSuggestions(String query) {
+        String key = String.join(" ", GameSearchRanker.tokens(query));
+        if (key.isEmpty())
+            return List.of();
+        List<Game> cached = suggestionCache.get(key);
+        if (cached != null)
+            return cached;
+        List<Game> games = GameSearchRanker.rank(query, igdbService.getSearchCandidates(query, false)).stream()
+                .limit(SUGGESTIONS)
+                .toList();
+        suggestionCache.put(key, games);
+        return games;
     }
 
     /** 
