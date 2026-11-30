@@ -30,6 +30,7 @@ public class SecurityConfig {
                                                                 "/favicon.*", "/*.ico")
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.GET, "/", "/feed", "/login", "/reviews", "/users/*",
+                                                                "/users/*/followers", "/users/*/following",
                                                                 "/auth/**", "/playlists", "/playlists/*")
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/auth/**")
