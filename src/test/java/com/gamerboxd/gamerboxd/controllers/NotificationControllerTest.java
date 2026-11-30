@@ -28,7 +28,6 @@ import com.gamerboxd.gamerboxd.models.Notification;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserRole;
 import com.gamerboxd.gamerboxd.services.NotificationService;
-import com.gamerboxd.gamerboxd.services.UserService;
 
 class NotificationControllerTest {
     private NotificationService notificationService;

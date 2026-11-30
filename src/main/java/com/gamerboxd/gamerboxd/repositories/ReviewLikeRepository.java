@@ -30,8 +30,10 @@ public interface ReviewLikeRepository extends JpaRepository<ReviewLike, Integer>
     @Transactional
     void deleteByReviewId(int reviewId);
 
+    @Transactional 
     void deleteByUserId(int userId);
 
     // Likes left by anyone on this user's reviews
+    @Transactional
     void deleteByReviewUserId(int userId);
 }

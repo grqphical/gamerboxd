@@ -19,6 +19,14 @@
                 <p class="text-muted mb-0" th:if="${!#strings.isEmpty(user.description)}"
                     th:text="${user.description}"></p>
             </div>
+            <div class="stat">
+                <div class="value" th:text="${followerCount}">0</div>
+                <div class="label">Followers</div>
+            </div>
+            <div class="stat">
+                <div class="value" th:text="${followingCount}">0</div>
+                <div class="label">Following</div>
+            </div>
             <div class="d-flex gap-4" th:unless="${hidden}">
                 <div class="stat">
                     <div class="value" th:text="${#lists.size(reviews)}">0</div>
@@ -35,6 +43,12 @@
             </div>
             <a th:if="${isOwnProfile}" th:href="@{/users/{id}/settings(id=${user.id})}"
                 class="btn btn-outline-secondary btn-sm">Edit profile</a>
+            <form th:if="${currentUser != null and !isOwnProfile and !user.isPrivateAccount}"
+                    th:action="@{/users/{id}/follow(id=${user.id})}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-sm"
+                        th:classappend="${isFollowing} ? 'btn-outline-secondary' : 'btn-primary'"
+                        th:text="${isFollowing} ? 'Unfollow' : 'Follow'">Follow</button>
+                </form>
         </header>
 
         <p class="text-muted text-center py-5" th:if="${hidden}">This account is private.</p>
@@ -201,6 +215,35 @@
             <th:block th:each="r : ${reviews}">
                 <article th:replace="~{fragments/components :: review(${r}, ${reviewGames[r.gameId]}, 'profile')}"></article>
             </th:block>
+
+            <div class="row g-4">
+                <div class="col-12 col-md-6">
+                    <div class="section-title">
+                        <h2>Followers</h2>
+                    </div>
+                    <p class="text-muted" th:if="${#lists.isEmpty(followers)}">No followers yet.</p>
+                    <div class="list-group overflow-auto" style="max-height: 320px;">
+                        <a class="list-group-item list-group-item-action d-flex align-items-center gap-2"
+                            th:each="u : ${followers}" th:href="@{/users/{id}(id=${u.id})}">
+                            <span class="avatar" th:text="${#strings.substring(u.username, 0, 1)}">u</span>
+                            <span th:text="${u.username}">username</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <div class="section-title">
+                        <h2>Following</h2>
+                    </div>
+                    <p class="text-muted" th:if="${#lists.isEmpty(following)}">Not following anyone yet.</p>
+                    <div class="list-group overflow-auto" style="max-height: 320px;">
+                        <a class="list-group-item list-group-item-action d-flex align-items-center gap-2"
+                            th:each="u : ${following}" th:href="@{/users/{id}(id=${u.id})}">
+                            <span class="avatar" th:text="${u.username.substring(0, 1)}">u</span>
+                            <span th:text="${u.username}">username</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </th:block>
     </main>
     <th:block th:replace="~{fragments/layout :: footer}"></th:block>

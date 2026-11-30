@@ -41,6 +41,7 @@ import com.gamerboxd.gamerboxd.services.PlaylistService;
 import com.gamerboxd.gamerboxd.services.ReviewCommentService;
 import com.gamerboxd.gamerboxd.services.ReviewLikeService;
 import com.gamerboxd.gamerboxd.services.ReviewService;
+import com.gamerboxd.gamerboxd.services.UserFollowService;
 import com.gamerboxd.gamerboxd.services.UserService;
 
 class UserControllerTest {
@@ -50,6 +51,7 @@ class UserControllerTest {
     private ReviewLikeService reviewLikeService;
     private ReviewCommentService reviewCommentService;
     private NotificationService notificationService;
+    private UserFollowService userFollowService;
     private MockMvc mockMvc;
 
     private final User john = new User(1, "john", "john@gmail.com", "pw", UserRole.USER);
@@ -63,9 +65,10 @@ class UserControllerTest {
         reviewLikeService = mock(ReviewLikeService.class);
         reviewCommentService = mock(ReviewCommentService.class);
         notificationService = mock(NotificationService.class);
+        userFollowService = mock(UserFollowService.class);
         mockMvc = MockMvcBuilders.standaloneSetup(
                 new UserController(userService, reviewService, gameService, reviewLikeService, reviewCommentService,
-                        mock(PlaylistService.class), notificationService))
+                        mock(PlaylistService.class), notificationService, userFollowService))
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
 

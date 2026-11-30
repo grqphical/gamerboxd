@@ -10,14 +10,11 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
 import com.gamerboxd.gamerboxd.models.Notification;
-import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.services.NotificationService;
-import com.gamerboxd.gamerboxd.services.UserService;
 
 @Controller
 public class NotificationController {

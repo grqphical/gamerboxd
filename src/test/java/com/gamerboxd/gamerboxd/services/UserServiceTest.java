@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -33,9 +36,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
 import com.gamerboxd.gamerboxd.models.GameStatus;
+import com.gamerboxd.gamerboxd.models.Review;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserPrivacy;
 import com.gamerboxd.gamerboxd.models.UserRole;
+import com.gamerboxd.gamerboxd.repositories.ReviewCommentRepository;
+import com.gamerboxd.gamerboxd.repositories.ReviewLikeRepository;
+import com.gamerboxd.gamerboxd.repositories.ReviewRepository;
+import com.gamerboxd.gamerboxd.repositories.UserFollowRepository;
 import com.gamerboxd.gamerboxd.repositories.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,6 +55,18 @@ class UserServiceTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private ReviewRepository reviewRepository;
+
+    @Mock
+    private ReviewLikeRepository reviewLikeRepository;
+
+    @Mock
+    private ReviewCommentRepository reviewCommentRepository;
+
+    @Mock
+    private UserFollowRepository userFollowRepository;
 
     @InjectMocks
     private UserService userService;
@@ -207,7 +227,7 @@ class UserServiceTest {
 
         userService.updateSettings(john, " johnny ", " Johnny@Gmail.COM ", "", "PRIVATE", "Hi", "he/him");
 
-        verify(userRepository).save(john);
+        verify(userRepository).saveAndFlush(john);
         assertEquals("johnny", john.getUsername());
         assertEquals("johnny@gmail.com", john.getEmail());
         assertEquals(UserPrivacy.PRIVATE, john.getPrivacy());
@@ -267,7 +287,7 @@ class UserServiceTest {
 
         assertEquals("- That username is already taken.\n- That email is already registered.\n", ex.getMessage());
         assertEquals("john", john.getUsername());
-        verify(userRepository, never()).save(any());
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -281,13 +301,13 @@ class UserServiceTest {
         assertEquals(5, ex.getMessage().lines().count());
         assertEquals("john", john.getUsername());
         assertEquals("old-hash", john.getPassword());
-        verify(userRepository, never()).save(any());
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
     @Test
     void updateSettings_lostRaceOnUniqueConstraint_throwsFriendlyError() {
         User john = john();
-        when(userRepository.save(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
+        when(userRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
 
         assertThrows(IllegalArgumentException.class,
                 () -> userService.updateSettings(john, "johnny", "john@gmail.com", "", "public", "", ""));
@@ -304,6 +324,62 @@ class UserServiceTest {
     }
 
     @Test
+    void deleteUser_removesEverythingBeforeTheUser() {
+        List<Review> reviews = List.of(new Review(john(), 3, 5, "Great"));
+        when(reviewRepository.findAllByUserIdOrderByCreatedAtDesc(1)).thenReturn(reviews);
+
+        userService.deleteUser(1);
+
+        InOrder order = inOrder(reviewLikeRepository, reviewCommentRepository, reviewRepository,
+                userFollowRepository, userRepository);
+        order.verify(reviewLikeRepository).deleteByReviewUserId(1);
+        order.verify(reviewCommentRepository).deleteByReviewUserId(1);
+        order.verify(reviewLikeRepository).deleteByUserId(1);
+        order.verify(reviewCommentRepository).deleteByUserId(1);
+        order.verify(reviewRepository).deleteAll(reviews);
+        order.verify(userFollowRepository).deleteByFollowedUserId(1);
+        order.verify(userFollowRepository).deleteByFollowingUserId(1);
+        order.verify(userRepository).deleteById(1);
+    }
+
+    @Test
+    void updateSettings_becomingPrivate_removesFollowers() {
+        User john = john();
+
+        userService.updateSettings(john, "john", "john@gmail.com", "", "private", "", "");
+
+        verify(userRepository).saveAndFlush(john);
+        verify(userFollowRepository).deleteByFollowedUserId(1);
+    }
+
+    @Test
+    void updateSettings_stayingPublic_keepsFollowers() {
+        userService.updateSettings(john(), "john", "john@gmail.com", "", "public", "", "");
+
+        verify(userFollowRepository, never()).deleteByFollowedUserId(anyInt());
+    }
+
+    @Test
+    void updateSettings_alreadyPrivate_keepsFollowers() {
+        User john = john();
+        john.setPrivacy(UserPrivacy.PRIVATE);
+
+        userService.updateSettings(john, "john", "john@gmail.com", "", "private", "", "");
+
+        verify(userFollowRepository, never()).deleteByFollowedUserId(anyInt());
+    }
+
+    @Test
+    void updateSettings_duplicateOnSave_throwsAndKeepsFollowers() {
+        User john = john();
+        when(userRepository.saveAndFlush(john)).thenThrow(new DataIntegrityViolationException("duplicate"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> userService.updateSettings(john, "john", "john@gmail.com", "", "private", "", ""));
+
+        verify(userFollowRepository, never()).deleteByFollowedUserId(anyInt());
+    }
+
     void refreshAuthenticatedUser_replacesPrincipalInContextAndSession() {
         User john = new User(1, "johnny", "johnny@gmail.com", "pw", UserRole.USER);
         MockHttpServletRequest request = new MockHttpServletRequest();
