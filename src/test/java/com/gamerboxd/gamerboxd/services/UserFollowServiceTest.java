@@ -38,6 +38,9 @@ class UserFollowServiceTest {
     @Mock
     private UserFollowRepository userFollowRepository;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private UserFollowService userFollowService;
 
@@ -49,6 +52,7 @@ class UserFollowServiceTest {
     void toggleFollow_notFollowing_createsFollowAndReturnsTrue() {
         when(userRepository.findById(2)).thenReturn(Optional.of(olivia));
         when(userFollowRepository.findByFollowedUserIdAndFollowingUserId(2, 1)).thenReturn(Optional.empty());
+        when(userRepository.findById(1)).thenReturn(Optional.of(john));
         when(userRepository.getReferenceById(1)).thenReturn(john);
 
         assertTrue(userFollowService.toggleFollow(1, 2));

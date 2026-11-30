@@ -25,10 +25,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.models.Review;
 import com.gamerboxd.gamerboxd.models.ReviewLike;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserRole;
+import com.gamerboxd.gamerboxd.repositories.GameRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewLikeRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewRepository;
 import com.gamerboxd.gamerboxd.repositories.UserRepository;
@@ -44,18 +46,27 @@ class ReviewLikeServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private NotificationService notificationService;
+
+    @Mock
+    private GameRepository gameRepository;
+
     @InjectMocks
     private ReviewLikeService reviewLikeService;
 
     private final User john = new User(1, "john", "john@gmail.com", "pw", UserRole.USER);
     private final User olivia = new User(2, "olivia", "olivia@gmail.com", "pw", UserRole.USER);
     private final Review johnsReview = new Review(john, 113112, 5, "Great");
+    private final Game game = new Game(113112, "Hollow Knight", null, null, null, 0, null, List.of(), List.of(),
+            List.of(), null, null);
 
     @Test
     void toggleLike_notLiked_createsLikeAndReturnsTrue() {
         when(reviewRepository.findById(5)).thenReturn(Optional.of(johnsReview));
         when(reviewLikeRepository.findByReviewIdAndUserId(5, 2)).thenReturn(Optional.empty());
         when(userRepository.getReferenceById(2)).thenReturn(olivia);
+        when(gameRepository.getReferenceById(113112)).thenReturn(game);
 
         assertTrue(reviewLikeService.toggleLike(5, 2));
 
@@ -82,6 +93,7 @@ class ReviewLikeServiceTest {
         when(reviewRepository.findById(5)).thenReturn(Optional.of(johnsReview));
         when(reviewLikeRepository.findByReviewIdAndUserId(5, 1)).thenReturn(Optional.empty());
         when(userRepository.getReferenceById(1)).thenReturn(john);
+        when(gameRepository.getReferenceById(113112)).thenReturn(game);
 
         assertTrue(reviewLikeService.toggleLike(5, 1));
 

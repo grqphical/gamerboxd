@@ -2,6 +2,7 @@ package com.gamerboxd.gamerboxd.repositories;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -40,9 +41,18 @@ class ReviewRepositoryTest {
         john = userRepository.save(new User(0, "john", "john@example.com", "pw", UserRole.USER));
         User olivia = userRepository.save(new User(0, "olivia", "olivia@example.com", "pw", UserRole.USER));
         User sam = userRepository.save(new User(0, "sam", "sam@example.com", "pw", UserRole.USER));
-        reviewRepository.save(new Review(john, GAME_ID, 5, "Great"));
-        reviewRepository.save(new Review(olivia, GAME_ID, 4, "Good"));
-        reviewRepository.save(new Review(sam, GAME_ID, 3, "Fine"));
+        // Use explicit timestamps so the newest-first ordering is deterministic
+        // instead of relying on three Instant.now() calls landing on distinct ticks.
+        Instant now = Instant.now();
+        Review great = new Review(john, GAME_ID, 5, "Great");
+        great.setCreatedAt(now.minusSeconds(2));
+        Review good = new Review(olivia, GAME_ID, 4, "Good");
+        good.setCreatedAt(now.minusSeconds(1));
+        Review fine = new Review(sam, GAME_ID, 3, "Fine");
+        fine.setCreatedAt(now);
+        reviewRepository.save(great);
+        reviewRepository.save(good);
+        reviewRepository.save(fine);
     }
 
     @AfterEach

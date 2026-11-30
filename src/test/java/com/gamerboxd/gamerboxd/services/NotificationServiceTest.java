@@ -74,7 +74,7 @@ public class NotificationServiceTest {
         Notification n2 = new Notification();
         n2.setTitle("Very Important 2");
 
-        when(notificationRepository.findAllByUser_IdOrderByTimestamp(1)).thenReturn(List.of(n1, n2));
+        when(notificationRepository.findAllByUser_IdOrderByTimestampDesc(1)).thenReturn(List.of(n1, n2));
 
         List<Notification> result = notificationService.getUserNotifications(1);
 
@@ -136,7 +136,7 @@ public class NotificationServiceTest {
 
     @Test
     void getUserNotificationUnreadCount_returnsCount() {
-        when(notificationRepository.findAllByUser_IdAndReadFalseOrderByTimestamp(1))
+        when(notificationRepository.findAllByUser_IdAndReadFalseOrderByTimestampDesc(1))
                 .thenReturn(List.of(new Notification(), new Notification()));
 
         int count = notificationService.getUserNotificationUnreadCount(1);
@@ -164,7 +164,7 @@ public class NotificationServiceTest {
         Notification n2 = new Notification();
         n2.setRead(false);
 
-        when(notificationRepository.findAllByUser_IdOrderByTimestamp(1))
+        when(notificationRepository.findAllByUser_IdOrderByTimestampDesc(1))
                 .thenReturn(new java.util.ArrayList<>(List.of(n1, n2)));
 
         notificationService.setAllUserNotificationsRead(1);

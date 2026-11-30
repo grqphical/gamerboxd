@@ -27,7 +27,7 @@ public class NotificationService {
     }
 
     public List<Notification> getUserNotifications(int userId) {
-        return notificationRepository.findAllByUser_IdOrderByTimestamp(userId);
+        return notificationRepository.findAllByUser_IdOrderByTimestampDesc(userId);
     }
 
     public void pushNotification(String title, String description, User recipient) {
@@ -56,7 +56,7 @@ public class NotificationService {
     }
 
     public int getUserNotificationUnreadCount(int userId) {
-        return this.notificationRepository.findAllByUser_IdAndReadFalseOrderByTimestamp(userId).size();
+        return this.notificationRepository.findAllByUser_IdAndReadFalseOrderByTimestampDesc(userId).size();
     }
 
     public void setNotificationRead(Long notificationId) {
