@@ -151,6 +151,8 @@ public class UserController {
         if (currentUser != null)
             model.addAttribute("notificationCount",
                     notificationService.getUserNotificationUnreadCount(currentUser.getId()));
+        model.addAttribute("followers", userFollowService.getFollowers(id, isOwnProfile));
+        model.addAttribute("following", userFollowService.getFollowing(id));
 
         return "users/profile";
     }

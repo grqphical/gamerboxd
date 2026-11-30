@@ -1,5 +1,6 @@
 package com.gamerboxd.gamerboxd.services;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
@@ -53,5 +54,18 @@ public class UserFollowService {
 
     public boolean isFollowing(int followingUserId, int followedUserId) {
         return userFollowRepository.existsByFollowedUserIdAndFollowingUserId(followedUserId, followingUserId);
+    }
+
+    public List<User> getFollowers(int userId, boolean includePrivate) {
+        return userFollowRepository.findByFollowedUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(UserFollow::getFollowingUser)
+                .filter(u -> includePrivate || !u.isPrivateAccount())
+                .toList();
+    }
+
+    public List<User> getFollowing(int userId) {
+        return userFollowRepository.findByFollowingUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(UserFollow::getFollowedUser)
+                .toList();
     }
 }
