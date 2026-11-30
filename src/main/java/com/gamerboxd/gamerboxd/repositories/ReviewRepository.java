@@ -32,6 +32,16 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
     List<Review> findByUserIdInOrderByCreatedAtDesc(Collection<Integer> userIds, Pageable page);
 
     @EntityGraph(attributePaths = "user")
+    List<Review> findByUserIdInAndCreatedAtBeforeOrderByCreatedAtDesc(Collection<Integer> userIds, Instant before,
+            Pageable page);
+
+    // Feed fallback once the ranked pool runs out: public reviews by others, newest first
+    @EntityGraph(attributePaths = "user")
+    @Query("select r from Review r where r.id not in :excluded and r.user.id <> :userId and (r.user.privacy is null or r.user.privacy <> com.gamerboxd.gamerboxd.models.UserPrivacy.PRIVATE) order by r.createdAt desc")
+    List<Review> findOlderForFeed(@Param("excluded") Collection<Integer> excluded, @Param("userId") int userId,
+            Pageable page);
+
+    @EntityGraph(attributePaths = "user")
     List<Review> findByGameIdInOrderByCreatedAtDesc(Collection<Integer> gameIds, Pageable page);
 
     @EntityGraph(attributePaths = "user")

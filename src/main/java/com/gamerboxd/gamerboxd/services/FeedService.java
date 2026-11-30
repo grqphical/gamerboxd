@@ -2,13 +2,16 @@ package com.gamerboxd.gamerboxd.services;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -48,7 +51,8 @@ public class FeedService {
         }
     }
 
-    public record Feed(List<Review> reviews, Map<Integer, Reason> reasons) {
+    /** One page of the feed. {@code hasMore} is false once there's nothing left to load. */
+    public record Feed(List<Review> reviews, Map<Integer, Reason> reasons, boolean hasMore) {
     }
 
     private final ReviewRepository reviewRepository;
@@ -70,16 +74,26 @@ public class FeedService {
         this.reviewCommentService = reviewCommentService;
     }
 
-    /** Reviews from users this user follows, newest first. */
-    public List<Review> following(int userId) {
+    /**
+     * Reviews from users this user follows, newest first. Pass the last shown
+     * review's time as {@code before} for the next page, or null for the first.
+     */
+    public Feed following(int userId, Instant before) {
         Set<Integer> followed = followedIds(userId);
         if (followed.isEmpty())
-            return List.of();
-        return visible(reviewRepository.findByUserIdInOrderByCreatedAtDesc(followed, Pageable.ofSize(FEED_SIZE)));
+            return new Feed(List.of(), Map.of(), false);
+        List<Review> page = reviewRepository.findByUserIdInAndCreatedAtBeforeOrderByCreatedAtDesc(followed,
+                before == null ? Instant.now() : before, Pageable.ofSize(FEED_SIZE));
+        return new Feed(visible(page), Map.of(), page.size() == FEED_SIZE);
     }
 
-    /** Personalised feed, or just popular reviews when signed out ({@code userId == null}). */
-    public Feed forYou(Integer userId) {
+    /**
+     * Personalised feed, or just popular reviews when signed out ({@code userId == null}).
+     * {@code seen} holds the reviews already shown; the ranking moves as likes come in,
+     * so skipping by id is the only way to page without repeats. Once the ranked pool
+     * runs out, it carries on with older public reviews, newest first.
+     */
+    public Feed forYou(Integer userId, Set<Integer> seen) {
         Map<Integer, Review> candidates = new HashMap<>();
         Map<Integer, Reason> reasons = new HashMap<>();
 
@@ -101,6 +115,8 @@ public class FeedService {
         // Your own reviews aren't news to you
         if (userId != null)
             candidates.values().removeIf(r -> r.getUser().getId() == userId);
+        Set<Integer> pool = new HashSet<>(candidates.keySet());
+        candidates.keySet().removeAll(seen);
         List<Review> visible = visible(candidates.values());
 
         List<Integer> ids = visible.stream().map(Review::getId).toList();
@@ -112,11 +128,18 @@ public class FeedService {
                 .sorted(Comparator.comparingDouble((Review r) -> -score(r, reasons.get(r.getId()),
                         likes.getOrDefault(r.getId(), 0L), comments.getOrDefault(r.getId(), 0L), now)))
                 .limit(FEED_SIZE)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        if (ranked.size() < FEED_SIZE) {
+            pool.addAll(seen);
+            pool.add(-1); // "not in ()" isn't valid SQL
+            ranked.addAll(reviewRepository.findOlderForFeed(pool, userId == null ? -1 : userId,
+                    Pageable.ofSize(FEED_SIZE - ranked.size())));
+        }
         // A popular review is only worth calling out if it actually has engagement
         reasons.entrySet().removeIf(e -> e.getValue() == Reason.POPULAR
                 && likes.getOrDefault(e.getKey(), 0L) + comments.getOrDefault(e.getKey(), 0L) == 0);
-        return new Feed(ranked, reasons);
+        return new Feed(ranked, reasons, ranked.size() == FEED_SIZE);
     }
 
     /** Source boost + engagement + a recency bonus that halves roughly every 5 days. */

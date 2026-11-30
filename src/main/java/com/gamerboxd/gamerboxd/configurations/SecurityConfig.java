@@ -29,7 +29,7 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.GET, "/js/**", "/css/**", "/images/**",
                                                                 "/favicon.*", "/*.ico")
                                                 .permitAll()
-                                                .requestMatchers(HttpMethod.GET, "/", "/login", "/reviews", "/users/*",
+                                                .requestMatchers(HttpMethod.GET, "/", "/feed", "/login", "/reviews", "/users/*",
                                                                 "/auth/**", "/playlists", "/playlists/*")
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/auth/**")
