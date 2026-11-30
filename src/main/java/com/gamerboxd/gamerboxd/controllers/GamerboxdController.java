@@ -58,7 +58,7 @@ public class GamerboxdController {
         model.addAttribute("newReleases", homeGamesService.getNewReleases());
         model.addAttribute("currentUser", currentUser);
         if (currentUser == null) { // only the signed-out hero shows the collage
-            model.addAttribute("collageGames", gameService.getCollageGames());
+            model.addAttribute("collageGames", gameService.getCollageTiles());
         }
         if (currentUser != null)
             model.addAttribute("notificationCount",

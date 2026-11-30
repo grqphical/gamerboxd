@@ -1,5 +1,6 @@
 package com.gamerboxd.gamerboxd.services;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -9,6 +10,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -270,6 +272,29 @@ public class GameService {
     /** Covers for the home page collage: games we already have cached, so no IGDB request. */
     public List<Game> getCollageGames() {
         return gameRepository.findTop36ByCoverLinkNotNullOrderByNumRatingsGamerboxdDescIdAsc();
+    }
+
+    /** Enough cover tiles to fill the hero wall, in a fresh random order on every load. */
+    public List<Game> getCollageTiles() {
+        return collageTiles(getCollageGames(), 72, new Random());
+    }
+
+    /**
+     * {@code count} tiles drawn at random from {@code games}. Each pick skips the
+     * last few covers placed, so the same game never sits next to itself, and the
+     * wall never lines up into rows that repeat the same order.
+     */
+    static List<Game> collageTiles(List<Game> games, int count, Random random) {
+        if (games.isEmpty())
+            return List.of();
+        int gap = Math.min(games.size() / 2, 16); // how many recent tiles a pick must differ from
+        List<Game> tiles = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            List<Game> recent = tiles.subList(Math.max(0, tiles.size() - gap), tiles.size());
+            List<Game> choices = games.stream().filter(g -> !recent.contains(g)).toList();
+            tiles.add(choices.get(random.nextInt(choices.size())));
+        }
+        return tiles;
     }
 
     public Map<Integer, String> getGameNames(Collection<Integer> gameIds) {
