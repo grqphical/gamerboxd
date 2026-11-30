@@ -9,8 +9,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.models.Review;
 import com.gamerboxd.gamerboxd.models.ReviewComment;
+import com.gamerboxd.gamerboxd.models.User;
+import com.gamerboxd.gamerboxd.repositories.GameRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewCommentRepository;
 import com.gamerboxd.gamerboxd.repositories.UserRepository;
 
@@ -21,13 +24,17 @@ public class ReviewCommentService {
     private final ReviewCommentRepository reviewCommentRepository;
     private final ReviewService reviewService;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
+    private final GameRepository gameRepository;
 
     public ReviewCommentService(ReviewCommentRepository reviewCommentRepository,
-                                ReviewService reviewService,
-                                UserRepository userRepository) {
+            ReviewService reviewService,
+            UserRepository userRepository, NotificationService notificationService, GameRepository gameRepository) {
         this.reviewCommentRepository = reviewCommentRepository;
         this.reviewService = reviewService;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
+        this.gameRepository = gameRepository;
     }
 
     public List<ReviewComment> getComments(int reviewId) {
@@ -59,8 +66,14 @@ public class ReviewCommentService {
         if (content.trim().length() > MAX_LENGTH) {
             throw new IllegalArgumentException("Comments are limited to " + MAX_LENGTH + " characters.");
         }
+
+        User user = userRepository.getReferenceById(userId);
+        Game game = gameRepository.getReferenceById(review.getGameId());
+        notificationService.pushNotification(String.format("New comment on your review for %s", game.getName()),
+                String.format("%s said: \"%s\"", user.getUsername(), content), review.getUser());
+
         return reviewCommentRepository.save(
-                new ReviewComment(review, userRepository.getReferenceById(userId), content.trim()));
+                new ReviewComment(review, user, content.trim()));
     }
 
     public void delete(int commentId, int userId) {
