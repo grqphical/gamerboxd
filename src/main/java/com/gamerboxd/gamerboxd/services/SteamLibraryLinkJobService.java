@@ -15,16 +15,20 @@ import com.gamerboxd.gamerboxd.models.GameStatus;
 public class SteamLibraryLinkJobService {
     private final UserService userService;
     private final GameService gameService;
+    private final NotificationService notificationService;
 
-    public SteamLibraryLinkJobService(UserService userService, GameService gameService) {
+    public SteamLibraryLinkJobService(UserService userService, GameService gameService,
+            NotificationService notificationService) {
         this.userService = userService;
         this.gameService = gameService;
+        this.notificationService = notificationService;
     }
 
     @Async("steamLibraryImportExecutor")
     public void linkUserSteamLibrary(int userId, List<Integer> selectedAppIds, Map<String, String> params) {
         List<Integer> gameIds = new ArrayList<>();
 
+        int importedGameCount = 0;
         for (int appId : selectedAppIds) {
             String name = params.get("gameNames[" + appId + "]");
             Optional<Game> game = gameService.getGameBySteamAppID(appId, name);
@@ -37,8 +41,12 @@ public class SteamLibraryLinkJobService {
                 Thread.currentThread().interrupt();
                 break; // still save what we collected so far
             }
+            importedGameCount++;
         }
 
         userService.setGameStatuses(userId, gameIds, GameStatus.PLAYED);
+
+        notificationService.pushNotification("Steam Library Imported",
+                String.format("%d games imported", importedGameCount), userService.getUserById(userId).get());
     }
 }
