@@ -73,12 +73,13 @@ public class IGDBService {
     }
 
     /**
-     * @param name name of the game to search for.
-     * @param limit number of games to search for.
-     * @param offset number of games to skip. */
+     * @param name   name of the game to search for.
+     * @param limit  number of games to search for.
+     * @param offset number of games to skip.
+     */
     public List<Game> getSearchResults(String name, int limit) {
         String safe = name.replace("\\", "\\\\").replace("\"", "\\\"");
-        String query = "search \"" + safe + "\"; " + FIELDS + " limit " + limit + ";";          
+        String query = "search \"" + safe + "\"; " + FIELDS + " limit " + limit + ";";
         return fetchGames(query);
     }
 
@@ -103,6 +104,34 @@ public class IGDBService {
             String query = FIELDS + " where id = (" + idList + "); limit " + chunk.size() + ";";
             result.addAll(fetchGames(query));
         }
+        return result;
+    }
+
+    // used to seed the search suggestion engine
+    public List<String> get250MostPopularTitles() {
+        List<String> result = new ArrayList<>();
+
+        List<JsonNode> nodes = post("/popularity_primitives",
+                "fields game_id, value, popularity_type; sort value desc; limit 250; where popularity_type = 1;",
+                new ParameterizedTypeReference<List<JsonNode>>() {
+                });
+
+        for (int i = 0; i < nodes.size(); i++) {
+            int gameId = nodes.get(i).get("game_id").asInt();
+            Game foundGame = getGame(gameId);
+            if (foundGame == null)
+                continue;
+            result.add(foundGame.getName());
+
+            // don't spam IGDB
+            try {
+                Thread.sleep(150);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break; // still save what we collected so far
+            }
+        }
+
         return result;
     }
 
@@ -168,7 +197,7 @@ public class IGDBService {
                 ? "https://images.igdb.com/igdb/image/upload/t_cover_big/" + n.get("cover").get("image_id").asString()
                         + ".webp"
                 : null;
-        
+
         List<String> themes = new ArrayList<>();
         if (n.hasNonNull("themes")) {
             for (JsonNode g : n.get("themes")) {
@@ -176,6 +205,7 @@ public class IGDBService {
             }
         }
 
-        return new Game(id, name, summary, releaseDate, rating, numRatings, null, genres, artworks, platforms, cover, themes);
+        return new Game(id, name, summary, releaseDate, rating, numRatings, null, genres, artworks, platforms, cover,
+                themes);
     }
 }

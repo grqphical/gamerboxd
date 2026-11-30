@@ -1,6 +1,7 @@
 package com.gamerboxd.gamerboxd.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,11 +26,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
 import com.gamerboxd.gamerboxd.models.GameStatus;
 import com.gamerboxd.gamerboxd.models.Review;
 import com.gamerboxd.gamerboxd.models.User;
@@ -43,7 +49,6 @@ import com.gamerboxd.gamerboxd.repositories.UserRepository;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
     private static final String PASSWORD = "s3cret-passphrase";
-    private final User settingsUser = new User(1, "john", "john@gmail.com", "pw", UserRole.USER);
 
     @Mock
     private UserRepository userRepository;
@@ -182,6 +187,7 @@ class UserServiceTest {
         assertThrows(IllegalArgumentException.class, () -> userService.linkGoogleAccount("google-123", 1));
         verify(userRepository, never()).save(any());
     }
+
     private User john() {
         return new User(1, "john", "john@gmail.com", "old-hash", UserRole.USER);
     }
@@ -372,5 +378,25 @@ class UserServiceTest {
                 () -> userService.updateSettings(john, "john", "john@gmail.com", "", "private", "", ""));
 
         verify(userFollowRepository, never()).deleteByFollowedUserId(anyInt());
+    }
+
+    void refreshAuthenticatedUser_replacesPrincipalInContextAndSession() {
+        User john = new User(1, "johnny", "johnny@gmail.com", "pw", UserRole.USER);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+
+        userService.refreshAuthenticatedUser(john, request);
+
+        AuthenticatedUser principal = (AuthenticatedUser) SecurityContextHolder
+                .getContext().getAuthentication().getPrincipal();
+        assertEquals("johnny", principal.getDisplayName());
+
+        assertSame(SecurityContextHolder.getContext(),
+                request.getSession().getAttribute(
+                        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 }
