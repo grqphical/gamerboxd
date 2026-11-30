@@ -65,6 +65,7 @@ class UserControllerTest {
         reviewLikeService = mock(ReviewLikeService.class);
         reviewCommentService = mock(ReviewCommentService.class);
         notificationService = mock(NotificationService.class);
+        userFollowService = mock(UserFollowService.class);
         mockMvc = MockMvcBuilders.standaloneSetup(
                 new UserController(userService, reviewService, gameService, reviewLikeService, reviewCommentService,
                         mock(PlaylistService.class), notificationService, userFollowService))
