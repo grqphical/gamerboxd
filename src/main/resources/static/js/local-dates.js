@@ -9,10 +9,14 @@
     hour: "numeric",
     minute: "2-digit"
   });
-  document.querySelectorAll("time[datetime]").forEach(function (el) {
-    var d = new Date(el.getAttribute("datetime"));
-    if (!isNaN(d.getTime())) {
-      el.textContent = fmt.format(d);
-    }
-  });
+  // Exposed so content added later (e.g. the feed's Load more) can be formatted too
+  window.formatLocalDates = function (root) {
+    root.querySelectorAll("time[datetime]").forEach(function (el) {
+      var d = new Date(el.getAttribute("datetime"));
+      if (!isNaN(d.getTime())) {
+        el.textContent = fmt.format(d);
+      }
+    });
+  };
+  window.formatLocalDates(document);
 })();
