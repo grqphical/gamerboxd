@@ -108,11 +108,11 @@ public class IGDBService {
     }
 
     // used to seed the search suggestion engine
-    public List<String> get100MostPopularTitles() {
+    public List<String> get250MostPopularTitles() {
         List<String> result = new ArrayList<>();
 
         List<JsonNode> nodes = post("/popularity_primitives",
-                "fields game_id, value, popularity_type; sort value desc; limit 100; where popularity_type = 1;",
+                "fields game_id, value, popularity_type; sort value desc; limit 250; where popularity_type = 1;",
                 new ParameterizedTypeReference<List<JsonNode>>() {
                 });
 
@@ -125,7 +125,7 @@ public class IGDBService {
 
             // don't spam IGDB
             try {
-                Thread.sleep(250);
+                Thread.sleep(150);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break; // still save what we collected so far
