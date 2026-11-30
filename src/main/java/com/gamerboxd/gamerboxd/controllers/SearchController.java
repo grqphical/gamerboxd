@@ -1,7 +1,10 @@
 package com.gamerboxd.gamerboxd.controllers;
 
+import java.time.Duration;
 import java.util.List;
 
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,6 +19,7 @@ import com.gamerboxd.gamerboxd.services.GameService;
 import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.UserService;
 import com.gamerboxd.gamerboxd.services.PlaylistService;
+import com.gamerboxd.gamerboxd.services.SearchSuggestionService;
 
 @Controller
 public class SearchController {
@@ -23,22 +27,29 @@ public class SearchController {
     private final NotificationService notificationService;
     private final UserService userService;
     private final PlaylistService playlistService;
+    private final SearchSuggestionService searchSuggestionService;
 
-    public SearchController(GameService gameService, NotificationService notificationService, UserService userService, PlaylistService playlistService) {
+    // Reject absurdly long input before doing any work on it.
+    private static final int MAX_RAW_LENGTH = 200;
+
+    public SearchController(GameService gameService, NotificationService notificationService, UserService userService,
+            PlaylistService playlistService, SearchSuggestionService searchSuggestionService) {
         this.gameService = gameService;
         this.notificationService = notificationService;
         this.userService = userService;
         this.playlistService = playlistService;
+        this.searchSuggestionService = searchSuggestionService;
     }
 
     @GetMapping("/search/games")
     public String searchGames(@AuthenticationPrincipal AuthenticatedUser currentUser,
-            @RequestParam(defaultValue = "") String q,          // query: Search query
-            @RequestParam(defaultValue = "relevance") String s, // sorting methods: Relevance, Rating, Release, Popularity
-            @RequestParam(defaultValue = "false") boolean o,    // order: true = ascending,  false = descending
-            @RequestParam(required = false) List<String> g,     // genres: List of genres to filter by.
-            @RequestParam(defaultValue = "false") boolean m,    // maturity: Whether or not to filter out mature content.
-            @RequestParam(defaultValue = "1") int p,            // pages: How many pages there are
+            @RequestParam(defaultValue = "") String q, // query: Search query
+            @RequestParam(defaultValue = "relevance") String s, // sorting methods: Relevance, Rating, Release,
+                                                                // Popularity
+            @RequestParam(defaultValue = "false") boolean o, // order: true = ascending, false = descending
+            @RequestParam(required = false) List<String> g, // genres: List of genres to filter by.
+            @RequestParam(defaultValue = "false") boolean m, // maturity: Whether or not to filter out mature content.
+            @RequestParam(defaultValue = "1") int p, // pages: How many pages there are
             Model model) {
 
         String query = q.trim();
@@ -49,14 +60,13 @@ public class SearchController {
                 ? List.of()
                 : gameService.getSearchResultsByName(query, searchLimit);
 
-
         final boolean isAscending = o;
         List<Game> sortedResults;
         switch (s) {
-            case "rating"     -> sortedResults = gameService.sortByRating(results, isAscending);
-            case "release"    -> sortedResults = gameService.sortByReleaseDate(results, isAscending);
+            case "rating" -> sortedResults = gameService.sortByRating(results, isAscending);
+            case "release" -> sortedResults = gameService.sortByReleaseDate(results, isAscending);
             case "popularity" -> sortedResults = gameService.sortByPopularity(results, isAscending);
-            default           -> sortedResults = results;
+            default -> sortedResults = results;
         }
 
         List<Game> filteredResults;
@@ -71,7 +81,12 @@ public class SearchController {
         }
 
         // genres come from the unfiltered list so the checklist doesn't shrink
-        List<String> availableGenres = query.isEmpty() ? List.of() : gameService.getGenres(sortedResults).stream().sorted().toList();
+        List<String> availableGenres = query.isEmpty() ? List.of()
+                : gameService.getGenres(sortedResults).stream().sorted().toList();
+
+        // add search query to suggestions
+        if (p == 1 && results.size() > 0)
+            searchSuggestionService.record(query, 1);
 
         model.addAttribute("type", "games");
         model.addAttribute("currentUser", currentUser);
@@ -89,9 +104,9 @@ public class SearchController {
     public String searchUsers(@AuthenticationPrincipal AuthenticatedUser currentUser,
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "relevance") String s, // sortingMethod: relevance, age
-            @RequestParam(defaultValue = "false") boolean o,    // ascending: false = newest -> oldest
-            @RequestParam(defaultValue = "1") int p,            // pages: How many pages there are
-            Model model) {  
+            @RequestParam(defaultValue = "false") boolean o, // ascending: false = newest -> oldest
+            @RequestParam(defaultValue = "1") int p, // pages: How many pages there are
+            Model model) {
 
         String query = q.trim();
         List<User> results = query.isEmpty() ? List.of() : userService.searchUsers(query);
@@ -114,11 +129,11 @@ public class SearchController {
 
     @GetMapping("/search/playlists")
     public String searchPlaylists(@AuthenticationPrincipal AuthenticatedUser currentUser,
-            @RequestParam(defaultValue = "") String q,          // search query
+            @RequestParam(defaultValue = "") String q, // search query
             @RequestParam(defaultValue = "relevance") String s, // sortingMethod: relevance, release, popularity
-            @RequestParam(defaultValue = "false") boolean o,    // ascending: false = newest / most liked first
-            @RequestParam(defaultValue = "false") boolean m,    // maturity: Whether or not to filter out mature content.
-            @RequestParam(defaultValue = "1") int p,            // pages: How many pages there are
+            @RequestParam(defaultValue = "false") boolean o, // ascending: false = newest / most liked first
+            @RequestParam(defaultValue = "false") boolean m, // maturity: Whether or not to filter out mature content.
+            @RequestParam(defaultValue = "1") int p, // pages: How many pages there are
             Model model) {
 
         String query = q.trim();
@@ -127,16 +142,16 @@ public class SearchController {
         final boolean isAscending = o;
         List<PlaylistSummary> sortedResults;
         switch (s.toLowerCase()) {
-            case "release"    -> sortedResults = playlistService.sortById(results, isAscending);
+            case "release" -> sortedResults = playlistService.sortById(results, isAscending);
             case "popularity" -> sortedResults = playlistService.sortByLikes(results, isAscending);
-            default           -> sortedResults = results;
-        };
+            default -> sortedResults = results;
+        }
+        ;
 
         List<PlaylistSummary> filteredResults;
         if (m) {
             filteredResults = playlistService.removeMaturePlaylists(sortedResults);
-        }
-        else {
+        } else {
             filteredResults = sortedResults;
         }
 
@@ -165,5 +180,16 @@ public class SearchController {
         model.addAttribute("totalResults", total);
         model.addAttribute("page", page);
         model.addAttribute("totalPages", totalPages);
+    }
+
+    @GetMapping("/search/suggestions")
+    public ResponseEntity<List<String>> suggestions(@RequestParam("q") String q) {
+        List<String> result = q.length() > MAX_RAW_LENGTH
+                ? List.of()
+                : searchSuggestionService.getSuggestions(q);
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic())
+                .body(result);
     }
 }

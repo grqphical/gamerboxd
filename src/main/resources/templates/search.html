@@ -1,39 +1,50 @@
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
- 
+
 <head th:replace="~{fragments/layout :: head(${#strings.isEmpty(query)} ? 'Search' : |Search: ${query}|)}"></head>
- 
+
 <body>
     <nav th:replace="~{fragments/layout :: navbar}"></nav>
- 
+
     <main class="container pt-4" style="max-width: 980px;"
-          th:with="isGames=${type == 'games'}, isUsers=${type == 'users'}, isPlaylists=${type == 'playlists'}">
- 
+        th:with="isGames=${type == 'games'}, isUsers=${type == 'users'}, isPlaylists=${type == 'playlists'}">
+
         <!-- Type tabs -->
         <ul class="nav nav-pills mb-3">
             <li class="nav-item">
                 <a class="nav-link" th:classappend="${isGames} ? 'active'"
-                   th:href="@{/search/games(q=${query})}">Games</a>
+                    th:href="@{/search/games(q=${query})}">Games</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link" th:classappend="${isPlaylists} ? 'active'"
-                   th:href="@{/search/playlists(q=${query})}">Playlists</a>
+                    th:href="@{/search/playlists(q=${query})}">Playlists</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link" th:classappend="${isUsers} ? 'active'"
-                   th:href="@{/search/users(q=${query})}">Users</a>
+                    th:href="@{/search/users(q=${query})}">Users</a>
             </li>
         </ul>
- 
+
         <form th:action="@{/search/{type}(type=${type})}" method="get" class="mb-4" role="search">
             <div class="d-flex gap-2">
-                <input type="search" name="q" class="form-control form-control-lg" th:value="${query}"
-                    th:placeholder="${isUsers} ? 'Search for a user' : (${isPlaylists} ? 'Search for a playlist' : 'Search for a game')"
-                    th:aria-label="|Search ${type}|"
-                    required th:autofocus="${#strings.isEmpty(query)}">
+                <div class="position-relative flex-grow-1">
+                    <input type="search" name="q" id="pageSearchInput" class="form-control form-control-lg"
+                        th:value="${query}"
+                        th:placeholder="${isUsers} ? 'Search for a user' : (${isPlaylists} ? 'Search for a playlist' : 'Search for a game')"
+                        th:aria-label="|Search ${type}|" th:attr="data-suggest=${isGames} ? 'pageSuggestions' : null,
+                        autocomplete=${isGames} ? 'off' : null,
+                        role=${isGames} ? 'combobox' : null,
+                        aria-autocomplete=${isGames} ? 'list' : null,
+                        aria-controls=${isGames} ? 'pageSuggestions' : null,
+                        aria-expanded=${isGames} ? 'false' : null" required th:autofocus="${#strings.isEmpty(query)}">
+
+                    <div th:if="${isGames}" id="pageSuggestions" role="listbox"
+                        class="list-group position-absolute w-100 shadow d-none"
+                        style="top: 100%; z-index: 1050; max-height: 320px; overflow-y: auto;"></div>
+                </div>
                 <button type="submit" class="btn btn-primary px-4">Search</button>
             </div>
- 
+
             <!-- GAME FILTERS -->
             <div th:if="${isGames and !#strings.isEmpty(query)}" class="mt-3">
                 <div class="row g-2 align-items-center mb-2">
@@ -54,27 +65,27 @@
                     <div class="col-auto">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" name="m" value="true" id="hideMatureGames"
-                                   th:checked="${hideMature}">
+                                th:checked="${hideMature}">
                             <label class="form-check-label" for="hideMatureGames">Hide mature content</label>
                         </div>
                     </div>
                     <div class="col-auto ms-auto">
-                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/search/games(q=${query})}">Clear filters</a>
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/search/games(q=${query})}">Clear
+                            filters</a>
                         <button type="submit" class="btn btn-sm btn-secondary">Apply</button>
                     </div>
                 </div>
- 
+
                 <div th:if="${!#lists.isEmpty(availableGenres)}" class="d-flex flex-wrap gap-2">
                     <th:block th:each="genre, iter : ${availableGenres}">
                         <input type="checkbox" class="btn-check" name="g" th:value="${genre}"
-                               th:id="|genre-${iter.index}|"
-                               th:checked="${#lists.contains(selectedGenres, genre)}">
+                            th:id="|genre-${iter.index}|" th:checked="${#lists.contains(selectedGenres, genre)}">
                         <label class="btn btn-sm btn-outline-primary" th:for="|genre-${iter.index}|"
-                               th:text="${genre}">Genre</label>
+                            th:text="${genre}">Genre</label>
                     </th:block>
                 </div>
             </div>
- 
+
             <!-- PLAYLIST FILTERS -->
             <div th:if="${isPlaylists and !#strings.isEmpty(query)}" class="mt-3">
                 <div class="row g-2 align-items-center">
@@ -93,18 +104,19 @@
                     </div>
                     <div class="col-auto">
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="m" value="true" id="hideMaturePlaylists"
-                                   th:checked="${hideMature}">
+                            <input class="form-check-input" type="checkbox" name="m" value="true"
+                                id="hideMaturePlaylists" th:checked="${hideMature}">
                             <label class="form-check-label" for="hideMaturePlaylists">Hide mature content</label>
                         </div>
                     </div>
                     <div class="col-auto ms-auto">
-                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/search/playlists(q=${query})}">Clear filters</a>
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/search/playlists(q=${query})}">Clear
+                            filters</a>
                         <button type="submit" class="btn btn-sm btn-secondary">Apply</button>
                     </div>
                 </div>
             </div>
- 
+
             <!-- USER FILTERS -->
             <div th:if="${isUsers and !#strings.isEmpty(query)}" class="mt-3">
                 <div class="row g-2 align-items-center">
@@ -127,13 +139,12 @@
                 </div>
             </div>
         </form>
- 
-        <p class="text-muted" th:if="${#strings.isEmpty(query)}"
-           th:text="${isUsers} ? 'Search by username to find other users.'
+
+        <p class="text-muted" th:if="${#strings.isEmpty(query)}" th:text="${isUsers} ? 'Search by username to find other users.'
                     : (${isPlaylists} ? 'Search by title to find playlists to browse.'
                     : 'Search by title to find a game to review or add to a playlist.')">
         </p>
- 
+
         <th:block th:unless="${#strings.isEmpty(query)}">
             <div class="section-title">
                 <h2>
@@ -142,7 +153,7 @@
                     for “<span th:text="${query}">query</span>”
                 </h2>
             </div>
- 
+
             <!-- GAMES -->
             <th:block th:if="${isGames}">
                 <p class="text-muted" th:if="${totalResults == 0}">
@@ -162,7 +173,7 @@
                     </div>
                 </div>
             </th:block>
- 
+
             <!-- PLAYLISTS -->
             <th:block th:if="${isPlaylists}">
                 <p class="text-muted" th:if="${totalResults == 0}">
@@ -170,9 +181,9 @@
                 </p>
                 <div class="list-group">
                     <a th:each="p : ${results}" th:href="@{/playlists/{id}(id=${p.id})}"
-                       class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+                        class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
                         <div class="rounded bg-secondary d-flex align-items-center justify-content-center flex-shrink-0 fs-4"
-                             style="width: 48px; height: 48px;">☰</div>
+                            style="width: 48px; height: 48px;">☰</div>
                         <div class="min-w-0 flex-grow-1">
                             <div class="fw-semibold text-truncate" th:text="${p.title}">Playlist title</div>
                         </div>
@@ -180,7 +191,7 @@
                     </a>
                 </div>
             </th:block>
- 
+
             <!-- USERS -->
             <th:block th:if="${isUsers}">
                 <p class="text-muted" th:if="${totalResults == 0}">
@@ -188,54 +199,54 @@
                 </p>
                 <div class="list-group">
                     <a th:each="u : ${results}" th:href="@{/users/{id}(id=${u.id})}"
-                       class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+                        class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
                         <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center flex-shrink-0 fw-bold"
-                             style="width: 48px; height: 48px;"
-                             th:text="${#strings.toUpperCase(#strings.substring(u.username, 0, 1))}">U</div>
+                            style="width: 48px; height: 48px;"
+                            th:text="${#strings.toUpperCase(#strings.substring(u.username, 0, 1))}">U</div>
                         <div class="min-w-0">
                             <div>
                                 <span class="fw-semibold" th:text="${u.username}">username</span>
                                 <span class="text-muted small ms-1" th:if="${!#strings.isEmpty(u.pronouns)}"
-                                      th:text="${u.pronouns}">x / y</span>
+                                    th:text="${u.pronouns}">x / y</span>
                             </div>
                             <div class="text-muted small text-truncate"
-                                 th:if="${!#strings.isEmpty(u.description) and u.privacy?.name() != 'PRIVATE'}"
-                                 th:text="${u.description}">Description</div>
+                                th:if="${!#strings.isEmpty(u.description) and u.privacy?.name() != 'PRIVATE'}"
+                                th:text="${u.description}">Description</div>
                         </div>
                     </a>
                 </div>
             </th:block>
- 
+
             <!-- PAGER (server-side) -->
             <nav th:if="${totalPages > 1}" aria-label="Search results pages" class="mt-4">
                 <ul class="pagination justify-content-center flex-wrap">
                     <li class="page-item" th:classappend="${page == 1} ? 'disabled'">
                         <a class="page-link"
-                           th:href="@{''(q=${query}, s=${sort}, o=${ascending}, m=${hideMature}, g=${selectedGenres}, p=${page - 1})}">Previous</a>
+                            th:href="@{''(q=${query}, s=${sort}, o=${ascending}, m=${hideMature}, g=${selectedGenres}, p=${page - 1})}">Previous</a>
                     </li>
- 
+
                     <th:block th:each="n : ${#numbers.sequence(1, totalPages)}">
                         <li class="page-item" th:classappend="${n == page} ? 'active'"
                             th:if="${n == 1 or n == totalPages or (n >= page - 2 and n <= page + 2)}">
                             <a class="page-link" th:text="${n}"
-                               th:href="@{''(q=${query}, s=${sort}, o=${ascending}, m=${hideMature}, g=${selectedGenres}, p=${n})}">1</a>
+                                th:href="@{''(q=${query}, s=${sort}, o=${ascending}, m=${hideMature}, g=${selectedGenres}, p=${n})}">1</a>
                         </li>
                         <li class="page-item disabled"
                             th:if="${(n == page - 3 and n > 1) or (n == page + 3 and n < totalPages)}">
                             <span class="page-link">…</span>
                         </li>
                     </th:block>
- 
+
                     <li class="page-item" th:classappend="${page == totalPages} ? 'disabled'">
                         <a class="page-link"
-                           th:href="@{''(q=${query}, s=${sort}, o=${ascending}, m=${hideMature}, g=${selectedGenres}, p=${page + 1})}">Next</a>
+                            th:href="@{''(q=${query}, s=${sort}, o=${ascending}, m=${hideMature}, g=${selectedGenres}, p=${page + 1})}">Next</a>
                     </li>
                 </ul>
             </nav>
         </th:block>
     </main>
     <th:block th:replace="~{fragments/layout :: footer}"></th:block>
+    <th:block th:replace="~{fragments/layout :: footer}"></th:block>
 </body>
- 
+
 </html>
- 
