@@ -21,7 +21,7 @@ public class SteamLibraryLinkJobService {
         this.gameService = gameService;
     }
 
-    @Async
+    @Async("steamLibraryImportExecutor")
     public void linkUserSteamLibrary(int userId, List<Integer> selectedAppIds, Map<String, String> params) {
         List<Integer> gameIds = new ArrayList<>();
 
