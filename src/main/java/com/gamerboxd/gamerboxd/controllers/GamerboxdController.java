@@ -18,6 +18,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
 import com.gamerboxd.gamerboxd.services.FeedService;
 import com.gamerboxd.gamerboxd.services.GameService;
+import com.gamerboxd.gamerboxd.services.HomeGamesService;
 import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.ReviewCommentService;
 import com.gamerboxd.gamerboxd.services.ReviewLikeService;
@@ -28,17 +29,20 @@ import com.gamerboxd.gamerboxd.models.Review;
 public class GamerboxdController {
     private final FeedService feedService;
     private final GameService gameService;
+    private final HomeGamesService homeGamesService;
     private final ReviewLikeService reviewLikeService;
     private final ReviewCommentService reviewCommentService;
     private final NotificationService notificationService;
 
     public GamerboxdController(FeedService feedService,
             GameService gameService,
+            HomeGamesService homeGamesService,
             ReviewLikeService reviewLikeService,
             ReviewCommentService reviewCommentService,
             NotificationService notificationService) {
         this.feedService = feedService;
         this.gameService = gameService;
+        this.homeGamesService = homeGamesService;
         this.reviewLikeService = reviewLikeService;
         this.reviewCommentService = reviewCommentService;
         this.notificationService = notificationService;
@@ -50,6 +54,8 @@ public class GamerboxdController {
             @RequestParam(required = false) Set<Integer> seen,
             @RequestParam(required = false) Instant before, Model model) {
         addFeedPage(currentUser, feed, seen, before, model);
+        model.addAttribute("trendingGames", homeGamesService.getTrending());
+        model.addAttribute("newReleases", homeGamesService.getNewReleases());
         model.addAttribute("currentUser", currentUser);
         if (currentUser == null) { // only the signed-out hero shows the collage
             model.addAttribute("collageGames", gameService.getCollageGames());

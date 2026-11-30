@@ -28,14 +28,29 @@
     </section>
 
     <main class="container" style="max-width: 860px;">
-        <th:block th:unless="${#maps.isEmpty(reviewGames)}">
+        <th:block th:unless="${#lists.isEmpty(trendingGames)}">
             <div class="section-title">
-                <h2>Recently reviewed</h2>
+                <h2>Trending this week</h2>
             </div>
             <div class="poster-grid compact">
-                <th:block th:each="g, stat : ${reviewGames.values()}" th:if="${stat.index < 8}">
+                <th:block th:each="g : ${trendingGames}">
                     <a th:replace="~{fragments/components :: poster(${g})}"></a>
                 </th:block>
+            </div>
+        </th:block>
+
+        <th:block th:unless="${#lists.isEmpty(newReleases)}">
+            <div class="section-title">
+                <h2>New releases</h2>
+            </div>
+            <div class="poster-grid compact">
+                <div th:each="g : ${newReleases}">
+                    <a th:replace="~{fragments/components :: poster(${g})}"></a>
+                    <div class="poster-caption">
+                        <a class="name" th:href="@{/games/{id}(id=${g.id})}" th:text="${g.name}">Game name</a>
+                        <div class="meta"><time th:text="${g.releaseDate}">2026-11-18</time></div>
+                    </div>
+                </div>
             </div>
         </th:block>
 
