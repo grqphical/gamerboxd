@@ -3,16 +3,17 @@ package com.gamerboxd.gamerboxd.controllers;
 import java.util.Optional;
 import java.util.Set;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
-import com.gamerboxd.gamerboxd.services.ReviewService;
-
+import com.gamerboxd.gamerboxd.services.FeedService;
 import com.gamerboxd.gamerboxd.services.GameService;
 import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.ReviewCommentService;
@@ -22,18 +23,18 @@ import com.gamerboxd.gamerboxd.models.Review;
 
 @Controller
 public class GamerboxdController {
-    private final ReviewService reviewService;
+    private final FeedService feedService;
     private final GameService gameService;
     private final ReviewLikeService reviewLikeService;
     private final ReviewCommentService reviewCommentService;
     private final NotificationService notificationService;
 
-    public GamerboxdController(ReviewService reviewService,
+    public GamerboxdController(FeedService feedService,
             GameService gameService,
             ReviewLikeService reviewLikeService,
             ReviewCommentService reviewCommentService,
             NotificationService notificationService) {
-        this.reviewService = reviewService;
+        this.feedService = feedService;
         this.gameService = gameService;
         this.reviewLikeService = reviewLikeService;
         this.reviewCommentService = reviewCommentService;
@@ -41,13 +42,19 @@ public class GamerboxdController {
     }
 
     @GetMapping("/")
-    public String index(@AuthenticationPrincipal AuthenticatedUser currentUser, Model model) {
-        // dont show private reviews on the index
-        // temporary solution until later iterations which will need to consider
-        // following/followers
-        List<Review> reviews = reviewService.getAll().stream()
-                .filter(r -> !r.getUser().isPrivateAccount())
-                .toList();
+    public String index(@AuthenticationPrincipal AuthenticatedUser currentUser,
+            @RequestParam(defaultValue = "for-you") String feed, Model model) {
+        boolean following = currentUser != null && feed.equals("following");
+        List<Review> reviews;
+        if (following) {
+            reviews = feedService.following(currentUser.getId());
+            model.addAttribute("feedReasons", Map.of());
+        } else {
+            FeedService.Feed forYou = feedService.forYou(currentUser == null ? null : currentUser.getId());
+            reviews = forYou.reviews();
+            model.addAttribute("feedReasons", forYou.reasons());
+        }
+        model.addAttribute("feed", following ? "following" : "for-you");
         List<Integer> reviewIds = reviews.stream().map(Review::getId).toList();
         List<Integer> gameIds = reviews.stream().map(Review::getGameId).toList();
 
