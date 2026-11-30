@@ -21,10 +21,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.gamerboxd.gamerboxd.models.Game;
 import com.gamerboxd.gamerboxd.models.Review;
 import com.gamerboxd.gamerboxd.models.ReviewComment;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserRole;
+import com.gamerboxd.gamerboxd.repositories.GameRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewCommentRepository;
 import com.gamerboxd.gamerboxd.repositories.UserRepository;
 
@@ -36,6 +38,10 @@ class ReviewCommentServiceTest {
     private ReviewService reviewService;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private NotificationService notificationService;
+    @Mock
+    private GameRepository gameRepository;
 
     @InjectMocks
     private ReviewCommentService reviewCommentService;
@@ -46,8 +52,11 @@ class ReviewCommentServiceTest {
 
     @Test
     void add_valid_savesTrimmedComment() {
+        Game game = new Game(5, "Hollow Knight", null, null, null, 0, null, List.of(), List.of(), List.of(), null,
+                null);
         when(reviewService.getVisibleReview(5, 2)).thenReturn(johnsReview);
         when(userRepository.getReferenceById(2)).thenReturn(olivia);
+        when(gameRepository.getReferenceById(5)).thenReturn(game);
 
         reviewCommentService.add(5, 2, "  Nice review  ");
 
