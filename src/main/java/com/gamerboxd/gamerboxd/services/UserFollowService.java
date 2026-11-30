@@ -12,14 +12,17 @@ import com.gamerboxd.gamerboxd.models.UserFollow;
 import com.gamerboxd.gamerboxd.repositories.UserFollowRepository;
 import com.gamerboxd.gamerboxd.repositories.UserRepository;
 
-@Service 
+@Service
 public class UserFollowService {
     private final UserRepository userRepository;
     private final UserFollowRepository userFollowRepository;
+    private final NotificationService notificationService;
 
-    public UserFollowService(UserRepository userRepository, UserFollowRepository userFollowRepository) {
+    public UserFollowService(UserRepository userRepository, UserFollowRepository userFollowRepository,
+            NotificationService notificationService) {
         this.userRepository = userRepository;
         this.userFollowRepository = userFollowRepository;
+        this.notificationService = notificationService;
     }
 
     public boolean toggleFollow(int followingUserId, int followedUserId) {
@@ -28,17 +31,24 @@ public class UserFollowService {
         }
 
         User followedUser = userRepository.findById(followedUserId)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
 
         if (followedUser.isPrivateAccount()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can't follow a private user.");
         }
 
-        Optional<UserFollow> existing = userFollowRepository.findByFollowedUserIdAndFollowingUserId(followedUserId, followingUserId);
+        Optional<UserFollow> existing = userFollowRepository.findByFollowedUserIdAndFollowingUserId(followedUserId,
+                followingUserId);
         if (existing.isPresent()) {
             userFollowRepository.delete(existing.get());
             return false;
         }
+
+        User followingUser = userRepository.findById(followingUserId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        notificationService.pushNotification("New Follower",
+                String.format("%s started following you.", followingUser.getUsername()), followedUser);
 
         userFollowRepository.save(new UserFollow(userRepository.getReferenceById(followingUserId), followedUser));
         return true;
