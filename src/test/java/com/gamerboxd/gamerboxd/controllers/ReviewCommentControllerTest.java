@@ -33,6 +33,7 @@ import com.gamerboxd.gamerboxd.models.UserRole;
 import com.gamerboxd.gamerboxd.services.GameService;
 import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.ReviewCommentService;
+import com.gamerboxd.gamerboxd.services.ReviewLikeService;
 import com.gamerboxd.gamerboxd.services.ReviewService;
 
 class ReviewCommentControllerTest {
@@ -54,7 +55,8 @@ class ReviewCommentControllerTest {
         notificationService = mock(NotificationService.class);
         when(gameService.getGameNames(List.of(5))).thenReturn(Map.of(5, "Hades"));
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new ReviewCommentController(reviewService, reviewCommentService, gameService, notificationService))
+                        new ReviewCommentController(reviewService, reviewCommentService, gameService, notificationService,
+                                mock(ReviewLikeService.class)))
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
 

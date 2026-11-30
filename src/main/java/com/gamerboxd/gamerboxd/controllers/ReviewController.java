@@ -55,8 +55,11 @@ public class ReviewController {
     @PostMapping("/reviews/{id}/like")
     public String like(@PathVariable int id,
             @AuthenticationPrincipal AuthenticatedUser currentUser,
-            @RequestParam(required = false) Integer profileId) {
+            @RequestParam(required = false) Integer profileId,
+            @RequestParam(required = false) String from) {
         reviewLikeService.toggleLike(id, currentUser.getId());
+        if ("review".equals(from))
+            return "redirect:/reviews/" + id;
         return profileId != null ? "redirect:/users/" + profileId : "redirect:/";
     }
 

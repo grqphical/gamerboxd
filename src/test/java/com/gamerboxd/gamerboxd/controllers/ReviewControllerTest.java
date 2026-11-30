@@ -242,6 +242,13 @@ class ReviewControllerTest {
         }
 
         @Test
+        void like_fromReviewPage_redirectsBackToReview() throws Exception {
+        mockMvc.perform(post("/reviews/5/like").param("from", "review"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/reviews/5"));
+        }
+
+        @Test
         void like_missingReview_returnsNotFound() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND))
                 .when(reviewLikeService).toggleLike(99, 1);
