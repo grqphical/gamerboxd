@@ -1,5 +1,6 @@
 package com.gamerboxd.gamerboxd.repositories;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -23,6 +24,10 @@ public interface ReviewCommentRepository extends JpaRepository<ReviewComment, In
     // Games whose reviews this user commented on, most recent first
     @Query("select c.review.gameId from ReviewComment c where c.user.id = :userId group by c.review.gameId order by max(c.createdAt) desc")
     List<Integer> findRecentGameIdsByUserId(@Param("userId") int userId, Pageable page);
+
+    // Trending: one row per game, [gameId, commentCount], comments on public reviews since a time
+    @Query("select c.review.gameId, count(c) from ReviewComment c where c.createdAt >= :since and (c.review.user.privacy is null or c.review.user.privacy <> com.gamerboxd.gamerboxd.models.UserPrivacy.PRIVATE) group by c.review.gameId order by count(c) desc")
+    List<Object[]> countRecentByGame(@Param("since") LocalDateTime since, Pageable page);
 
     @Transactional
     void deleteByReviewId(int reviewId);

@@ -1,5 +1,6 @@
 package com.gamerboxd.gamerboxd.repositories;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +30,10 @@ public interface ReviewLikeRepository extends JpaRepository<ReviewLike, Integer>
     // Games whose reviews this user liked, most recent first
     @Query("select l.review.gameId from ReviewLike l where l.user.id = :userId group by l.review.gameId order by max(l.createdAt) desc")
     List<Integer> findRecentGameIdsByUserId(@Param("userId") int userId, Pageable page);
+
+    // Trending: one row per game, [gameId, likeCount], likes on public reviews since a time
+    @Query("select l.review.gameId, count(l) from ReviewLike l where l.createdAt >= :since and (l.review.user.privacy is null or l.review.user.privacy <> com.gamerboxd.gamerboxd.models.UserPrivacy.PRIVATE) group by l.review.gameId order by count(l) desc")
+    List<Object[]> countRecentByGame(@Param("since") LocalDateTime since, Pageable page);
 
     Optional<ReviewLike> findByReviewIdAndUserId(int reviewId, int userId);
 
