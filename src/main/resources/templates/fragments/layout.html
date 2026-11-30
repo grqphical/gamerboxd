@@ -40,23 +40,10 @@
                     role="search" th:action="@{/search/games}" method="get">
                     <input class="form-control" type="search" name="q" id="gbSearchInput"
                         placeholder="Search games, users, playlists..." aria-label="Search games" autocomplete="off"
-                        aria-controls="gbSuggestions" aria-expanded="false" required>
+                        data-suggest="gbSuggestions" aria-controls="gbSuggestions" aria-expanded="false" required>
 
                     <div id="gbSuggestions" class="gb-suggestions list-group shadow position-absolute w-100 mt-1 d-none"
                         role="listbox" aria-label="Search suggestions">
-
-                        <a href="#" class="list-group-item list-group-item-action d-flex align-items-center gap-2"
-                            role="option">
-                            <span>Elden Ring</span>
-                        </a>
-                        <a href="#" class="list-group-item list-group-item-action d-flex align-items-center gap-2"
-                            role="option">
-                            <span>Hollow Knight</span>
-                        </a>
-                        <a href="#" class="list-group-item list-group-item-action d-flex align-items-center gap-2"
-                            role="option">
-                            <span>Hades II</span>
-                        </a>
                     </div>
                 </form>
 
@@ -125,7 +112,7 @@
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
         <script th:src="@{/js/local-dates.js}"></script>
         <script th:src="@{/js/app.js}"></script>
-        <script th:src="@{/js/search.js}"></script>
+        <script th:src="@{/js/search-suggestions.js}"></script>
     </th:block>
 </body>
 
