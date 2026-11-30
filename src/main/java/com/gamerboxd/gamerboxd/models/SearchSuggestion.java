@@ -23,8 +23,7 @@ public class SearchSuggestion {
     @Column(name = "search_count", nullable = false)
     private long searchCount = 1;
 
-    public SearchSuggestion(Long id, String term, long searchCount) {
-        this.id = id;
+    public SearchSuggestion(String term, long searchCount) {
         this.term = term;
         this.searchCount = searchCount;
     }

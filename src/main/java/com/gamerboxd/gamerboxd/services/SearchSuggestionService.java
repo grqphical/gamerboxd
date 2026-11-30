@@ -32,7 +32,7 @@ public class SearchSuggestionService {
                 return;
             }
             try {
-                repository.save(new SearchSuggestion(0L, term, amount));
+                repository.save(new SearchSuggestion(term, amount));
             } catch (DataIntegrityViolationException raced) {
                 repository.incrementCount(term, amount);
             }

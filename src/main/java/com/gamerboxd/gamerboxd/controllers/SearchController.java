@@ -85,7 +85,7 @@ public class SearchController {
                 : gameService.getGenres(sortedResults).stream().sorted().toList();
 
         // add search query to suggestions
-        if (p == 0 && results.size() > 0)
+        if (p == 1 && results.size() > 0)
             searchSuggestionService.record(query, 1);
 
         model.addAttribute("type", "games");
