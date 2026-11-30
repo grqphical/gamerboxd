@@ -29,14 +29,14 @@ import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
 import com.gamerboxd.gamerboxd.models.Review;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserRole;
+import com.gamerboxd.gamerboxd.services.FeedService;
 import com.gamerboxd.gamerboxd.services.GameService;
 import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.ReviewCommentService;
 import com.gamerboxd.gamerboxd.services.ReviewLikeService;
-import com.gamerboxd.gamerboxd.services.ReviewService;
 
 public class GamerboxdControllerTest {
-    private ReviewService reviewService;
+    private FeedService feedService;
     private GameService gameService;
     private ReviewLikeService reviewLikeService;
     private ReviewCommentService reviewCommentService;
@@ -48,14 +48,14 @@ public class GamerboxdControllerTest {
 
     @BeforeEach
     void setUp() {
-        reviewService = mock(ReviewService.class);
+        feedService = mock(FeedService.class);
         gameService = mock(GameService.class);
         reviewLikeService = mock(ReviewLikeService.class);
         reviewCommentService = mock(ReviewCommentService.class);
         notificationService = mock(NotificationService.class);
 
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new GamerboxdController(reviewService, gameService, reviewLikeService, reviewCommentService, notificationService))
+                new GamerboxdController(feedService, gameService, reviewLikeService, reviewCommentService, notificationService))
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
 
@@ -74,7 +74,7 @@ public class GamerboxdControllerTest {
         List<Review> reviews = List.of(
                 new Review(john, 113112, 5, "Great"),
                 new Review(olivia, 26226, 4, "Tough but fun"));
-        Mockito.when(reviewService.getAll()).thenReturn(reviews);
+        Mockito.when(feedService.forYou(1)).thenReturn(new FeedService.Feed(reviews, Map.of()));
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
@@ -92,7 +92,7 @@ public class GamerboxdControllerTest {
 
     @Test
     void index_includesLikeCountsCommentCountsAndLikedIds() throws Exception {
-        when(reviewService.getAll()).thenReturn(twoReviews());
+        when(feedService.forYou(1)).thenReturn(new FeedService.Feed(twoReviews(), Map.of()));
         when(reviewLikeService.getLikeCounts(List.of(10, 11))).thenReturn(Map.of(10, 2L));
         when(reviewCommentService.getCommentCounts(List.of(10, 11))).thenReturn(Map.of(10, 3L, 11, 1L));
         when(reviewLikeService.getLikedReviewIds(List.of(10, 11), 1)).thenReturn(Set.of(11));
@@ -108,12 +108,25 @@ public class GamerboxdControllerTest {
     @Test
     void index_loggedOut_hasNoLikedIdsAndSkipsLookup() throws Exception {
         SecurityContextHolder.clearContext();
-        when(reviewService.getAll()).thenReturn(twoReviews());
+        when(feedService.forYou(null)).thenReturn(new FeedService.Feed(twoReviews(), Map.of()));
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("likedIds", Set.of()));
 
         verify(reviewLikeService, never()).getLikedReviewIds(anyCollection(), anyInt());
+    }
+
+    @Test
+    void index_followingTab_usesFollowingFeed() throws Exception {
+        List<Review> reviews = twoReviews();
+        when(feedService.following(1)).thenReturn(reviews);
+
+        mockMvc.perform(get("/").param("feed", "following"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("feed", "following"))
+                .andExpect(model().attribute("reviews", reviews));
+
+        verify(feedService, never()).forYou(anyInt());
     }
 }
