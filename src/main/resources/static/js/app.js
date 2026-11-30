@@ -63,8 +63,8 @@
     else button.remove();
   });
 
-  // Selects marked data-autosubmit save as soon as a choice is made.
+  // Controls marked data-autosubmit (selects, checkboxes, filter chips) apply as soon as they change.
   document.addEventListener("change", function (event) {
-    if (event.target.matches("select[data-autosubmit]")) event.target.form.submit();
+    if (event.target.matches("[data-autosubmit]")) event.target.form.submit();
   });
 })();
