@@ -32,7 +32,7 @@
             <div class="section-title">
                 <h2>Trending this week</h2>
             </div>
-            <div class="poster-grid compact">
+            <div class="poster-grid compact poster-row">
                 <th:block th:each="g : ${trendingGames}">
                     <a th:replace="~{fragments/components :: poster(${g})}"></a>
                 </th:block>
@@ -43,7 +43,7 @@
             <div class="section-title">
                 <h2>New releases</h2>
             </div>
-            <div class="poster-grid compact">
+            <div class="poster-grid compact poster-row">
                 <div th:each="g : ${newReleases}">
                     <a th:replace="~{fragments/components :: poster(${g})}"></a>
                     <div class="poster-caption">
