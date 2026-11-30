@@ -4,6 +4,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -81,5 +82,35 @@ class SearchControllerTest {
                 .andExpect(model().attribute("results", List.of()));
 
         verifyNoInteractions(gameService);
+    }
+
+    @Test
+    void suggestions_returnsServiceResults() throws Exception {
+        when(searchSuggestionService.getSuggestions("halo"))
+                .thenReturn(List.of("halo", "halo 2", "halo 3"));
+
+        mockMvc.perform(get("/search/suggestions").param("q", "halo"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[\"halo\",\"halo 2\",\"halo 3\"]"));
+    }
+
+    @Test
+    void suggestions_emptyQuery_returnsServiceResults() throws Exception {
+        when(searchSuggestionService.getSuggestions("")).thenReturn(List.of());
+
+        mockMvc.perform(get("/search/suggestions").param("q", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+    }
+
+    @Test
+    void suggestions_tooLongQuery_returnsEmptyWithoutCallingService() throws Exception {
+        String tooLong = "a".repeat(201);
+
+        mockMvc.perform(get("/search/suggestions").param("q", tooLong))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+
+        verifyNoInteractions(searchSuggestionService);
     }
 }
