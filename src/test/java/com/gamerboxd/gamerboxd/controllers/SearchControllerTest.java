@@ -1,5 +1,8 @@
 package com.gamerboxd.gamerboxd.controllers;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -86,17 +89,19 @@ class SearchControllerTest {
 
     @Test
     void suggestions_returnsServiceResults() throws Exception {
-        when(searchSuggestionService.getSuggestions("halo"))
-                .thenReturn(List.of("halo", "halo 2", "halo 3"));
+        Game halo = new Game(740, "Halo: Combat Evolved", null, "2001-11-15", null, 0, null, List.of(), List.of(),
+                List.of(), "cover.webp", List.of());
+        when(gameService.getSuggestions("halo")).thenReturn(List.of(halo));
 
         mockMvc.perform(get("/search/suggestions").param("q", "halo"))
                 .andExpect(status().isOk())
-                .andExpect(content().json("[\"halo\",\"halo 2\",\"halo 3\"]"));
+                .andExpect(content().json(
+                        "[{\"id\":740,\"name\":\"Halo: Combat Evolved\",\"year\":\"2001\",\"cover\":\"cover.webp\"}]"));
     }
 
     @Test
     void suggestions_emptyQuery_returnsServiceResults() throws Exception {
-        when(searchSuggestionService.getSuggestions("")).thenReturn(List.of());
+        when(gameService.getSuggestions("")).thenReturn(List.of());
 
         mockMvc.perform(get("/search/suggestions").param("q", ""))
                 .andExpect(status().isOk())
@@ -111,6 +116,6 @@ class SearchControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
 
-        verifyNoInteractions(searchSuggestionService);
+        verify(gameService, never()).getSuggestions(anyString());
     }
 }
