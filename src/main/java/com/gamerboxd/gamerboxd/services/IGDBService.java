@@ -107,6 +107,18 @@ public class IGDBService {
         return result;
     }
 
+    /**
+     * Main games released in the last {@code days} days, most hyped first.
+     * Hype (pre-release follows) keeps out the flood of tiny releases.
+     */
+    public List<Game> getNewReleases(int days, int limit) {
+        long now = Instant.now().getEpochSecond();
+        long since = now - days * 86_400L;
+        String query = FIELDS + " where first_release_date >= " + since + " & first_release_date <= " + now
+                + " & cover != null & hypes >= 5 & game_type = 0; sort hypes desc; limit " + limit + ";";
+        return fetchGames(query);
+    }
+
     // used to seed the search suggestion engine
     public List<String> get250MostPopularTitles() {
         List<String> result = new ArrayList<>();
