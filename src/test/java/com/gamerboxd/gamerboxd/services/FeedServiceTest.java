@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,7 +75,7 @@ class FeedServiceTest {
         Review fromFriend = review(friend, 1);
         review(stranger, 2);
 
-        assertThat(feedService.following(me.getId())).extracting(Review::getId).containsExactly(fromFriend.getId());
+        assertThat(feedService.following(me.getId(), null).reviews()).extracting(Review::getId).containsExactly(fromFriend.getId());
     }
 
     @Test
@@ -85,7 +86,7 @@ class FeedServiceTest {
         Review popular = review(stranger, 3);
         reviewLikeRepository.save(new ReviewLike(popular, friend));
 
-        FeedService.Feed feed = feedService.forYou(me.getId());
+        FeedService.Feed feed = feedService.forYou(me.getId(), Set.of());
 
         assertThat(feed.reviews()).extracting(Review::getId)
                 .contains(fromFriend.getId(), sameGame.getId(), popular.getId())
@@ -101,7 +102,39 @@ class FeedServiceTest {
         userRepository.save(stranger);
         Review hidden = review(stranger, 1);
 
-        assertThat(feedService.forYou(null).reviews()).extracting(Review::getId).doesNotContain(hidden.getId());
+        assertThat(feedService.forYou(null, Set.of()).reviews()).extracting(Review::getId).doesNotContain(hidden.getId());
+    }
+
+    @Test
+    void following_pagesByTime() {
+        for (int i = 0; i < FeedService.FEED_SIZE + 1; i++) {
+            Review r = new Review(friend, 1, 4, "Good");
+            r.setCreatedAt(Instant.now().minus(i, ChronoUnit.HOURS));
+            reviewRepository.save(r);
+        }
+
+        FeedService.Feed first = feedService.following(me.getId(), null);
+        FeedService.Feed second = feedService.following(me.getId(),
+                first.reviews().get(first.reviews().size() - 1).getCreatedAt());
+
+        assertThat(first.reviews()).hasSize(FeedService.FEED_SIZE);
+        assertThat(first.hasMore()).isTrue();
+        assertThat(second.reviews()).hasSize(1);
+        assertThat(second.hasMore()).isFalse();
+    }
+
+    @Test
+    void forYou_skipsSeenAndFallsBackToOlderReviews() {
+        Review fromFriend = review(friend, 1);
+        Review old = review(stranger, 9);
+        old.setCreatedAt(Instant.now().minus(90, ChronoUnit.DAYS)); // outside every ranked source
+        reviewRepository.save(old);
+
+        FeedService.Feed feed = feedService.forYou(me.getId(), Set.of(fromFriend.getId()));
+
+        assertThat(feed.reviews()).extracting(Review::getId).containsExactly(old.getId());
+        assertThat(feed.reasons()).doesNotContainKey(old.getId());
+        assertThat(feed.hasMore()).isFalse();
     }
 
     @Test

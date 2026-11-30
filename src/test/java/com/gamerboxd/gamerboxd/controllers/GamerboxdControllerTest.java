@@ -2,6 +2,7 @@ package com.gamerboxd.gamerboxd.controllers;
 
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -74,7 +75,7 @@ public class GamerboxdControllerTest {
         List<Review> reviews = List.of(
                 new Review(john, 113112, 5, "Great"),
                 new Review(olivia, 26226, 4, "Tough but fun"));
-        Mockito.when(feedService.forYou(1)).thenReturn(new FeedService.Feed(reviews, Map.of()));
+        Mockito.when(feedService.forYou(1, Set.of())).thenReturn(new FeedService.Feed(reviews, Map.of(), false));
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
@@ -92,7 +93,7 @@ public class GamerboxdControllerTest {
 
     @Test
     void index_includesLikeCountsCommentCountsAndLikedIds() throws Exception {
-        when(feedService.forYou(1)).thenReturn(new FeedService.Feed(twoReviews(), Map.of()));
+        when(feedService.forYou(1, Set.of())).thenReturn(new FeedService.Feed(twoReviews(), Map.of(), false));
         when(reviewLikeService.getLikeCounts(List.of(10, 11))).thenReturn(Map.of(10, 2L));
         when(reviewCommentService.getCommentCounts(List.of(10, 11))).thenReturn(Map.of(10, 3L, 11, 1L));
         when(reviewLikeService.getLikedReviewIds(List.of(10, 11), 1)).thenReturn(Set.of(11));
@@ -108,7 +109,7 @@ public class GamerboxdControllerTest {
     @Test
     void index_loggedOut_hasNoLikedIdsAndSkipsLookup() throws Exception {
         SecurityContextHolder.clearContext();
-        when(feedService.forYou(null)).thenReturn(new FeedService.Feed(twoReviews(), Map.of()));
+        when(feedService.forYou(null, Set.of())).thenReturn(new FeedService.Feed(twoReviews(), Map.of(), false));
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
@@ -120,13 +121,32 @@ public class GamerboxdControllerTest {
     @Test
     void index_followingTab_usesFollowingFeed() throws Exception {
         List<Review> reviews = twoReviews();
-        when(feedService.following(1)).thenReturn(reviews);
+        when(feedService.following(1, null)).thenReturn(new FeedService.Feed(reviews, Map.of(), true));
 
         mockMvc.perform(get("/").param("feed", "following"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("feed", "following"))
-                .andExpect(model().attribute("reviews", reviews));
+                .andExpect(model().attribute("reviews", reviews))
+                .andExpect(model().attribute("nextQuery", "feed=following&before=" + reviews.get(1).getCreatedAt()));
 
-        verify(feedService, never()).forYou(anyInt());
+        verify(feedService, never()).forYou(anyInt(), anySet());
+    }
+
+    @Test
+    void feedPage_forYou_passesSeenAndAddsThisPageToNext() throws Exception {
+        when(feedService.forYou(1, Set.of(5, 6))).thenReturn(new FeedService.Feed(twoReviews(), Map.of(), true));
+
+        mockMvc.perform(get("/feed").param("seen", "5,6"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index :: feedPage"))
+                .andExpect(model().attribute("nextQuery", "seen=5,6,10,11"));
+    }
+
+    @Test
+    void feedPage_lastPage_hasNoNext() throws Exception {
+        when(feedService.forYou(1, Set.of(5))).thenReturn(new FeedService.Feed(twoReviews(), Map.of(), false));
+
+        mockMvc.perform(get("/feed").param("seen", "5"))
+                .andExpect(model().attribute("nextQuery", (Object) null));
     }
 }
