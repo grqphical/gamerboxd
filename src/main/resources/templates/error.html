@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+
+<body>
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <main class="container text-center d-flex flex-column align-items-center justify-content-center flex-grow-1 py-5">
+        <p class="text-muted mb-2" th:if="${status}" th:text="|Error ${status}|">Error</p>
+        <h1 th:if="${status == 404}">Page not found</h1>
+        <h1 th:unless="${status == 404}">Something went wrong</h1>
+        <p class="text-muted mb-4">Sorry, we couldn't load that page.</p>
+        <a class="btn btn-primary" th:href="@{/}">Back to home</a>
+    </main>
+
+    <th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+
+</html>
