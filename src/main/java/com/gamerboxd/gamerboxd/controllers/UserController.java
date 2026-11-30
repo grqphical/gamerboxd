@@ -30,7 +30,9 @@ import com.gamerboxd.gamerboxd.services.PlaylistService;
 import com.gamerboxd.gamerboxd.services.ReviewCommentService;
 import com.gamerboxd.gamerboxd.services.ReviewLikeService;
 import com.gamerboxd.gamerboxd.services.ReviewService;
+import com.gamerboxd.gamerboxd.services.UserFollowService;
 import com.gamerboxd.gamerboxd.services.UserService;
+
 
 @Controller
 public class UserController {
@@ -41,10 +43,12 @@ public class UserController {
     private final ReviewCommentService reviewCommentService;
     private final PlaylistService playlistService;
     private final NotificationService notificationService;
+    private final UserFollowService userFollowService;
 
     public UserController(UserService userService, ReviewService reviewService, GameService gameService,
             ReviewLikeService reviewLikeService, ReviewCommentService reviewCommentService,
-            PlaylistService playlistService, NotificationService notificationService) {
+            PlaylistService playlistService, NotificationService notificationService,
+            UserFollowService userFollowService) {
         this.playlistService = playlistService;
         this.userService = userService;
         this.reviewService = reviewService;
@@ -52,6 +56,7 @@ public class UserController {
         this.reviewLikeService = reviewLikeService;
         this.reviewCommentService = reviewCommentService;
         this.notificationService = notificationService;
+        this.userFollowService = userFollowService;
     }
 
     @GetMapping("/users/{id}")
@@ -139,6 +144,10 @@ public class UserController {
         model.addAttribute("likedIds", currentUser == null
                 ? Set.<Integer>of()
                 : reviewLikeService.getLikedReviewIds(reviewIds, currentUser.getId()));
+        model.addAttribute("followerCount", userFollowService.getFollowCount(id));
+        model.addAttribute("followingCount", userFollowService.getFollowingCount(id));
+        model.addAttribute("isFollowing", 
+                currentUser != null && userFollowService.isFollowing(currentUser.getId(), id));
         if (currentUser != null)
             model.addAttribute("notificationCount",
                     notificationService.getUserNotificationUnreadCount(currentUser.getId()));
@@ -181,6 +190,14 @@ public class UserController {
         return userService.getUserById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "User not found with ID: " + id));
     }
+
+    @PostMapping("/users/{id}/follow")
+    public String postMethodName(@PathVariable int id,
+        @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        userFollowService.toggleFollow(currentUser.getId(), id);
+        return "redirect:/users/" + id;
+    }
+    
 
     @GetMapping("/signup")
     public String signupForm(@AuthenticationPrincipal AuthenticatedUser currentUser,
