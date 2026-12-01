@@ -28,6 +28,7 @@ import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserPrivacy;
 import com.gamerboxd.gamerboxd.models.UserRole;
+import com.gamerboxd.gamerboxd.repositories.NotificationRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewCommentRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewLikeRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewRepository;
@@ -50,16 +51,19 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
     private final ReviewLikeRepository reviewLikeRepository;
     private final ReviewCommentRepository reviewCommentRepository;
+    private final NotificationRepository notificationRepository;
     private final UserFollowRepository userFollowRepository;
 
     public UserService(UserRepository userRepository, ReviewRepository reviewRepository,
             PasswordEncoder passwordEncoder, ReviewLikeRepository reviewLikeRepository,
-            ReviewCommentRepository reviewCommentRepository, UserFollowRepository userFollowRepository) {
+            ReviewCommentRepository reviewCommentRepository, NotificationRepository notificationRepository,
+            UserFollowRepository userFollowRepository) {
         this.reviewCommentRepository = reviewCommentRepository;
         this.userRepository = userRepository;
         this.reviewRepository = reviewRepository;
         this.passwordEncoder = passwordEncoder;
         this.reviewLikeRepository = reviewLikeRepository;
+        this.notificationRepository = notificationRepository;
         this.userFollowRepository = userFollowRepository;
         
     }
@@ -93,6 +97,7 @@ public class UserService implements UserDetailsService {
         reviewRepository.deleteAll(reviewRepository.findAllByUserIdOrderByCreatedAtDesc(id));
         userFollowRepository.deleteByFollowedUserId(id);
         userFollowRepository.deleteByFollowingUserId(id);
+        notificationRepository.deleteAllByUser_Id(id);
         userRepository.deleteById(id);
     }
 
@@ -377,6 +382,15 @@ public class UserService implements UserDetailsService {
 
         request.getSession().setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+    }
+
+    @Transactional
+    public void deleteOwnAccount(int id, String confirmUsername) {
+        User user = getExistingUser(id);
+        if (confirmUsername == null || !user.getUsername().equals(confirmUsername.trim())) {
+            throw new IllegalArgumentException("Type your username exactly to confirm.");
+        }
+        deleteUser(id);
     }
 
     /**

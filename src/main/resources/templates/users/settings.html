@@ -91,6 +91,22 @@
                 <a th:href="@{/users/{id}(id=${user.id})}" class="btn btn-ghost">Cancel</a>
             </div>
         </form>
+
+        <div class="card border-danger mt-4">
+            <div class="card-body">
+                <h5 class="text-danger">Delete account</h5>
+                <p class="text-muted small">
+                    This permanently deletes your account, reviews, comments, likes and follows. It can't be undone.
+                </p>
+                <div class="alert alert-danger" th:if="${param.deleteError}">Type your username exactly to confirm.</div>
+                <form th:action="@{/users/{id}/delete(id=${user.id})}" method="post"
+                    onsubmit="return confirm('Permanently delete your account?');">
+                    <input class="form-control mb-2" name="confirmUsername"
+                        placeholder="Type your username to confirm" required>
+                    <button type="submit" class="btn btn-danger">Delete my account</button>
+                </form>
+            </div>
+        </div>
     </main>
     <th:block th:replace="~{fragments/layout :: footer}"></th:block>
 </body>

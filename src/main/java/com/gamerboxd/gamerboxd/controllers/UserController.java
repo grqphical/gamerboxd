@@ -1,5 +1,8 @@
 package com.gamerboxd.gamerboxd.controllers;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 
 import com.gamerboxd.gamerboxd.models.AuthenticatedUser;
 import com.gamerboxd.gamerboxd.models.Game;
@@ -295,5 +299,23 @@ public class UserController {
         }
 
         return "redirect:/users/" + user.getId();
+    }
+
+    @PostMapping("/users/{id}/delete")
+    public String deleteAccount(@PathVariable int id,
+            @RequestParam String confirmUsername,
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        if (currentUser == null || currentUser.getId() != id) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only delete your own account.");
+        }
+        try {
+            userService.deleteOwnAccount(id, confirmUsername);
+        } catch (IllegalArgumentException e) {
+            return "redirect:/users/" + id + "/settings?deleteError";
+        }
+        new SecurityContextLogoutHandler().logout(request, response, null); // ends the session
+        return "redirect:/?deleted";
     }
 }
