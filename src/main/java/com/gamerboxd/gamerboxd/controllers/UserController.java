@@ -155,10 +155,45 @@ public class UserController {
         if (currentUser != null)
             model.addAttribute("notificationCount",
                     notificationService.getUserNotificationUnreadCount(currentUser.getId()));
-        model.addAttribute("followers", userFollowService.getFollowers(id, isOwnProfile));
-        model.addAttribute("following", userFollowService.getFollowing(id));
 
         return "users/profile";
+    }
+
+    @GetMapping("/users/{id}/followers")
+    public String followers(@PathVariable int id, @AuthenticationPrincipal AuthenticatedUser currentUser,
+            Model model) {
+        return followPage(id, currentUser, "followers", model);
+    }
+
+    @GetMapping("/users/{id}/following")
+    public String following(@PathVariable int id, @AuthenticationPrincipal AuthenticatedUser currentUser,
+            Model model) {
+        return followPage(id, currentUser, "following", model);
+    }
+
+    /** One page with a tab each for followers and following, like Instagram. */
+    private String followPage(int id, AuthenticatedUser currentUser, String tab, Model model) {
+        User user = userService.getUserById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "User not found with ID: " + id));
+        if (currentUser == null && user.isPrivateAccount()) {
+            return "redirect:/login";
+        }
+        boolean isOwnProfile = currentUser != null && currentUser.getId() == id;
+        boolean hidden = user.isPrivateAccount() && !isOwnProfile;
+
+        model.addAttribute("user", user);
+        model.addAttribute("tab", tab);
+        model.addAttribute("hidden", hidden);
+        model.addAttribute("followerCount", userFollowService.getFollowCount(id));
+        model.addAttribute("followingCount", userFollowService.getFollowingCount(id));
+        model.addAttribute("people", hidden ? List.of()
+                : tab.equals("followers") ? userFollowService.getFollowers(id, isOwnProfile)
+                        : userFollowService.getFollowing(id));
+        model.addAttribute("currentUser", currentUser);
+        if (currentUser != null)
+            model.addAttribute("notificationCount",
+                    notificationService.getUserNotificationUnreadCount(currentUser.getId()));
+        return "users/follows";
     }
 
     @PostMapping("/users/{id}/games/status")

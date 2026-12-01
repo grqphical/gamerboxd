@@ -30,6 +30,17 @@
                 </div>
                 <p class="fs-5" style="white-space: pre-line; overflow-wrap: anywhere;"
                     th:text="${review.description}">Review text</p>
+                <div class="review-actions">
+                    <form th:if="${currentUser}" data-like method="post" class="m-0"
+                        th:action="@{/reviews/{id}/like(id=${review.id}, from='review')}">
+                        <button type="submit" class="pill like" th:aria-pressed="${liked}" aria-label="Like this review">
+                            <span class="heart">♥</span> <span data-like-count th:text="${likeCount}">0</span>
+                        </button>
+                    </form>
+                    <a th:unless="${currentUser}" class="pill like" th:href="@{/login}" title="Sign in to like">
+                        <span class="heart">♥</span> <span th:text="${likeCount}">0</span>
+                    </a>
+                </div>
             </div>
         </article>
 

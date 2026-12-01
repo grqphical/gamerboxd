@@ -1,19 +1,23 @@
 package com.gamerboxd.gamerboxd.services;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
 import com.gamerboxd.gamerboxd.models.Game;
+import com.gamerboxd.gamerboxd.utilities.GameSearchRanker;
 import com.gamerboxd.gamerboxd.repositories.GameRepository;
 
 @Service
@@ -88,8 +92,11 @@ public class GameService {
      * 
      * @param name  the name of the game you want to search.
      * @param limit maximum number of search results you want back */
+    /** Best matches for a typed name, most likely first. See {@link GameSearchRanker}. */
     public List<Game> getSearchResultsByName(String name, int limit) {
-        List<Game> results = igdbService.getSearchResults(name, limit);
+        List<Game> results = GameSearchRanker.rank(name, igdbService.getSearchCandidates(name, true)).stream()
+                .limit(limit)
+                .toList();
 
         List<Integer> ids = results.stream().map(Game::getId).toList();
         Map<Integer, Game> cached = gameRepository.findAllById(ids).stream()
@@ -104,6 +111,32 @@ public class GameService {
                     g.getRatingIGDB(), g.getNumRatingsIGDB(), c.getRatingGamerboxd(),
                     g.getGenres(), g.getArtworkLinks(), g.getPlatforms(), g.getCoverLink(), g.getThemes());
         }).toList();
+    }
+
+    private static final int SUGGESTIONS = 6;
+    private static final int SUGGESTION_CACHE_SIZE = 500;
+    // Autocomplete fires on nearly every keystroke; most prefixes repeat, so keep recent answers
+    private final Map<String, List<Game>> suggestionCache = Collections.synchronizedMap(
+            new LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, List<Game>> eldest) {
+                    return size() > SUGGESTION_CACHE_SIZE;
+                }
+            });
+
+    /** Likely games for a half-typed search, most popular first. */
+    public List<Game> getSuggestions(String query) {
+        String key = String.join(" ", GameSearchRanker.tokens(query));
+        if (key.isEmpty())
+            return List.of();
+        List<Game> cached = suggestionCache.get(key);
+        if (cached != null)
+            return cached;
+        List<Game> games = GameSearchRanker.rank(query, igdbService.getSearchCandidates(query, false)).stream()
+                .limit(SUGGESTIONS)
+                .toList();
+        suggestionCache.put(key, games);
+        return games;
     }
 
     /** 
@@ -239,6 +272,29 @@ public class GameService {
     /** Covers for the home page collage: games we already have cached, so no IGDB request. */
     public List<Game> getCollageGames() {
         return gameRepository.findTop36ByCoverLinkNotNullOrderByNumRatingsGamerboxdDescIdAsc();
+    }
+
+    /** Enough cover tiles to fill the hero wall, in a fresh random order on every load. */
+    public List<Game> getCollageTiles() {
+        return collageTiles(getCollageGames(), 72, new Random());
+    }
+
+    /**
+     * {@code count} tiles drawn at random from {@code games}. Each pick skips the
+     * last few covers placed, so the same game never sits next to itself, and the
+     * wall never lines up into rows that repeat the same order.
+     */
+    static List<Game> collageTiles(List<Game> games, int count, Random random) {
+        if (games.isEmpty())
+            return List.of();
+        int gap = Math.min(games.size() / 2, 16); // how many recent tiles a pick must differ from
+        List<Game> tiles = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            List<Game> recent = tiles.subList(Math.max(0, tiles.size() - gap), tiles.size());
+            List<Game> choices = games.stream().filter(g -> !recent.contains(g)).toList();
+            tiles.add(choices.get(random.nextInt(choices.size())));
+        }
+        return tiles;
     }
 
     public Map<Integer, String> getGameNames(Collection<Integer> gameIds) {

@@ -44,8 +44,8 @@ public class SearchController {
     @GetMapping("/search/games")
     public String searchGames(@AuthenticationPrincipal AuthenticatedUser currentUser,
             @RequestParam(defaultValue = "") String q, // query: Search query
-            @RequestParam(defaultValue = "relevance") String s, // sorting methods: Relevance, Rating, Release,
-                                                                // Popularity
+            @RequestParam(defaultValue = "relevance") String s, // sorting methods: relevance (best match,
+                                                                // popularity-weighted), rating, release, popularity
             @RequestParam(defaultValue = "false") boolean o, // order: true = ascending, false = descending
             @RequestParam(required = false) List<String> g, // genres: List of genres to filter by.
             @RequestParam(defaultValue = "false") boolean m, // maturity: Whether or not to filter out mature content.
@@ -182,11 +182,19 @@ public class SearchController {
         model.addAttribute("totalPages", totalPages);
     }
 
+    /** One autocomplete entry: enough to show a small cover and link to the game. */
+    public record Suggestion(int id, String name, String year, String cover) {
+    }
+
     @GetMapping("/search/suggestions")
-    public ResponseEntity<List<String>> suggestions(@RequestParam("q") String q) {
-        List<String> result = q.length() > MAX_RAW_LENGTH
+    public ResponseEntity<List<Suggestion>> suggestions(@RequestParam("q") String q) {
+        List<Suggestion> result = q.length() > MAX_RAW_LENGTH
                 ? List.of()
-                : searchSuggestionService.getSuggestions(q);
+                : gameService.getSuggestions(q).stream()
+                        .map(g -> new Suggestion(g.getId(), g.getName(),
+                                g.getReleaseDate() == null ? null : g.getReleaseDate().substring(0, 4),
+                                g.getCoverLink()))
+                        .toList();
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic())

@@ -18,28 +18,22 @@
                 </h1>
                 <p class="text-muted mb-0" th:if="${!#strings.isEmpty(user.description)}"
                     th:text="${user.description}"></p>
-            </div>
-            <div class="stat">
-                <div class="value" th:text="${followerCount}">0</div>
-                <div class="label">Followers</div>
-            </div>
-            <div class="stat">
-                <div class="value" th:text="${followingCount}">0</div>
-                <div class="label">Following</div>
-            </div>
-            <div class="d-flex gap-4" th:unless="${hidden}">
-                <div class="stat">
-                    <div class="value" th:text="${#lists.size(reviews)}">0</div>
-                    <div class="label">Reviews</div>
-                </div>
-                <div class="stat">
-                    <div class="value" th:text="${#lists.size(gamesByStatus.get(gameStatuses[0]))}">0</div>
-                    <div class="label">Played</div>
-                </div>
-                <div class="stat">
-                    <div class="value" th:text="${#lists.size(playlists)}">0</div>
-                    <div class="label">Playlists</div>
-                </div>
+                <!-- One quiet line of counts; content counts only show once there's something to count -->
+                <p class="profile-stats mb-0"
+                    th:with="reviewCount=${#lists.size(reviews)}, playedCount=${#lists.size(gamesByStatus.get(gameStatuses[0]))}, playlistCount=${#lists.size(playlists)}">
+                    <th:block th:unless="${hidden}">
+                        <a th:if="${reviewCount > 0}" href="#reviews"><strong th:text="${reviewCount}">0</strong>
+                            <span th:text="${reviewCount == 1} ? 'review' : 'reviews'">reviews</span></a>
+                        <a th:if="${playedCount > 0}" href="#library"><strong th:text="${playedCount}">0</strong>
+                            played</a>
+                        <a th:if="${playlistCount > 0}" href="#playlists"><strong th:text="${playlistCount}">0</strong>
+                            <span th:text="${playlistCount == 1} ? 'playlist' : 'playlists'">playlists</span></a>
+                    </th:block>
+                    <a th:href="@{/users/{id}/followers(id=${user.id})}"><strong th:text="${followerCount}">0</strong>
+                        <span th:text="${followerCount == 1} ? 'follower' : 'followers'">followers</span></a>
+                    <a th:href="@{/users/{id}/following(id=${user.id})}"><strong th:text="${followingCount}">0</strong>
+                        following</a>
+                </p>
             </div>
             <a th:if="${isOwnProfile}" th:href="@{/users/{id}/settings(id=${user.id})}"
                 class="btn btn-outline-secondary btn-sm">Edit profile</a>
@@ -58,6 +52,7 @@
                 Your account is private, so only you can see your favourites, games, playlists and reviews.
             </p>
 
+            <th:block th:if="${isOwnProfile or !favouriteGames.isEmpty()}">
             <!-- Favourites: up to four covers, ordered by the owner -->
             <div class="section-title">
                 <h2>Favourite games</h2>
@@ -117,8 +112,11 @@
                 </div>
             </div>
 
+            </th:block>
+
+            <th:block th:if="${isOwnProfile or !user.gameStatuses.isEmpty()}">
             <!-- Library: games grouped by status, one tab each -->
-            <div class="section-title">
+            <div class="section-title" id="library">
                 <h2>Library</h2>
                 <button th:if="${isOwnProfile}" class="btn btn-sm btn-outline-primary" type="button"
                     data-bs-toggle="collapse" data-bs-target="#statusGameSearch" aria-expanded="false"
@@ -168,8 +166,8 @@
                 <div class="tab-pane fade" th:each="status, stat : ${gameStatuses}" th:id="|status-${status}|"
                     th:classappend="${stat.first} ? 'show active'" role="tabpanel">
                     <p class="text-muted" th:if="${gamesByStatus.get(status).isEmpty()}">Nothing here yet.</p>
-                    <div class="poster-grid">
-                        <div th:each="game : ${gamesByStatus.get(status)}">
+                    <div class="poster-grid" th:id="|games-${status}|">
+                        <div th:each="game, g : ${gamesByStatus.get(status)}" th:classappend="${g.index >= 12} ? 'more-hidden'">
                             <a th:replace="~{fragments/components :: poster(${game})}"></a>
                             <th:block th:if="${isOwnProfile}">
                                 <form th:action="@{/users/{id}/games/status(id=${user.id})}" method="post" class="mt-1">
@@ -188,64 +186,60 @@
                             </th:block>
                         </div>
                     </div>
+                    <button th:replace="~{:: showMore(|games-${status}|, ${#lists.size(gamesByStatus.get(status))}, 12)}"></button>
                 </div>
             </div>
 
-            <div class="section-title">
+            </th:block>
+
+            <th:block th:if="${isOwnProfile or !playlists.isEmpty()}">
+            <div class="section-title" id="playlists">
                 <h2>Playlists</h2>
                 <a th:if="${isOwnProfile}" th:href="@{/playlists}" class="btn btn-sm btn-outline-primary">+ New
                     playlist</a>
             </div>
             <p class="text-muted" th:if="${#lists.isEmpty(playlists)}">No playlists yet.</p>
-            <div class="list-group">
+            <div class="list-group" id="playlist-list">
                 <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
-                    th:each="p : ${playlists}" th:href="@{/playlists/{id}(id=${p.id})}">
+                    th:each="p, pl : ${playlists}" th:href="@{/playlists/{id}(id=${p.id})}"
+                    th:classappend="${pl.index >= 5} ? 'more-hidden'">
                     <span class="fw-medium" th:text="${p.title}">Title</span>
                     <small class="text-muted text-nowrap"
                         th:text="|${p.gameCount} ${p.gameCount == 1 ? 'game' : 'games'} · ♥ ${p.likeCount}|"></small>
                 </a>
             </div>
+            <button th:replace="~{:: showMore('playlist-list', ${#lists.size(playlists)}, 5)}"></button>
 
-            <div class="section-title">
+            </th:block>
+
+            <th:block th:if="${isOwnProfile or !reviews.isEmpty()}">
+            <div class="section-title" id="reviews">
                 <h2>Reviews</h2>
                 <a th:if="${isOwnProfile}" th:href="@{/reviews/new}" class="btn btn-sm btn-outline-primary">+ Write a
                     review</a>
             </div>
             <p class="text-muted" th:if="${#lists.isEmpty(reviews)}">No reviews yet.</p>
-            <th:block th:each="r : ${reviews}">
-                <article th:replace="~{fragments/components :: review(${r}, ${reviewGames[r.gameId]}, 'profile')}"></article>
-            </th:block>
-
-            <div class="row g-4">
-                <div class="col-12 col-md-6">
-                    <div class="section-title">
-                        <h2>Followers</h2>
-                    </div>
-                    <p class="text-muted" th:if="${#lists.isEmpty(followers)}">No followers yet.</p>
-                    <div class="list-group overflow-auto" style="max-height: 320px;">
-                        <a class="list-group-item list-group-item-action d-flex align-items-center gap-2"
-                            th:each="u : ${followers}" th:href="@{/users/{id}(id=${u.id})}">
-                            <span class="avatar" th:text="${#strings.substring(u.username, 0, 1)}">u</span>
-                            <span th:text="${u.username}">username</span>
-                        </a>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="section-title">
-                        <h2>Following</h2>
-                    </div>
-                    <p class="text-muted" th:if="${#lists.isEmpty(following)}">Not following anyone yet.</p>
-                    <div class="list-group overflow-auto" style="max-height: 320px;">
-                        <a class="list-group-item list-group-item-action d-flex align-items-center gap-2"
-                            th:each="u : ${following}" th:href="@{/users/{id}(id=${u.id})}">
-                            <span class="avatar" th:text="${u.username.substring(0, 1)}">u</span>
-                            <span th:text="${u.username}">username</span>
-                        </a>
-                    </div>
+            <div id="review-list">
+                <div th:each="r, rv : ${reviews}" th:classappend="${rv.index >= 5} ? 'more-hidden'">
+                    <article th:replace="~{fragments/components :: review(${r}, ${reviewGames[r.gameId]}, 'profile')}"></article>
                 </div>
             </div>
+            <button th:replace="~{:: showMore('review-list', ${#lists.size(reviews)}, 5)}"></button>
+            </th:block>
+
+            <p class="text-muted text-center py-5"
+                th:if="${!isOwnProfile and favouriteGames.isEmpty() and user.gameStatuses.isEmpty() and playlists.isEmpty() and reviews.isEmpty()}"
+                th:text="|${user.username} hasn't added anything yet.|">Nothing here yet.</p>
         </th:block>
     </main>
+
+    <!-- "Show more" for a list whose items past the first `step` start hidden -->
+    <th:block th:if="false">
+        <button th:fragment="showMore(target, total, step)" th:if="${total > step}" type="button"
+            class="btn btn-sm btn-outline-secondary d-block mx-auto mt-3" th:attr="data-more-for=${target},data-more-step=${step}"
+            th:text="|Show more (${total - step})|">Show more</button>
+    </th:block>
+    <noscript><style>.more-hidden { display: revert !important; }</style></noscript>
     <th:block th:replace="~{fragments/layout :: footer}"></th:block>
 </body>
 

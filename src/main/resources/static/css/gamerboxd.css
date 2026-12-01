@@ -386,6 +386,16 @@ button.poster { width: 100%; padding: 0; border: 0; }
 }
 .game-head { position: relative; }
 .score { font-family: "Space Grotesk", sans-serif; font-size: 2.2rem; font-weight: 700; line-height: 1; color: #fff; }
+.profile-stats { display: flex; flex-wrap: wrap; margin-top: 0.35rem; font-size: 0.9rem; color: var(--gb-muted); }
+.profile-stats a { color: inherit; white-space: nowrap; }
+.profile-stats a:hover { color: #fff; text-decoration: none; }
+.profile-stats a strong { color: var(--gb-text); font-weight: 600; }
+.profile-stats a + a::before { content: "·"; margin: 0 0.5rem; color: var(--gb-muted); }
+.more-hidden { display: none !important; }
+.follow-tabs .nav-item { flex: 1; text-align: center; }
+.follow-list .list-group-item { background: transparent; }
+.follow-tabs .nav-link { color: var(--gb-muted); }
+.follow-tabs .nav-link.active, .follow-tabs .nav-link:hover { color: #fff; }
 .stat { text-align: center; }
 .stat .value { font-family: "Space Grotesk", sans-serif; font-size: 1.35rem; font-weight: 700; color: #fff; line-height: 1.1; }
 .stat .label { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gb-muted); }

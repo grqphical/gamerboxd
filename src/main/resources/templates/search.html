@@ -49,22 +49,22 @@
             <div th:if="${isGames and !#strings.isEmpty(query)}" class="mt-3">
                 <div class="row g-2 align-items-center mb-2">
                     <div class="col-auto">
-                        <select name="s" class="form-select form-select-sm" aria-label="Sort by">
-                            <option value="relevance" th:selected="${sort == 'relevance'}">Relevance</option>
+                        <select name="s" class="form-select form-select-sm" aria-label="Sort by" data-autosubmit>
+                            <option value="relevance" th:selected="${sort == 'relevance'}">Best match</option>
                             <option value="rating" th:selected="${sort == 'rating'}">Rating</option>
                             <option value="release" th:selected="${sort == 'release'}">Release date</option>
                             <option value="popularity" th:selected="${sort == 'popularity'}">Popularity</option>
                         </select>
                     </div>
                     <div class="col-auto">
-                        <select name="o" class="form-select form-select-sm" aria-label="Order">
+                        <select name="o" class="form-select form-select-sm" aria-label="Order" data-autosubmit>
                             <option value="false" th:selected="${!ascending}">Descending</option>
                             <option value="true" th:selected="${ascending}">Ascending</option>
                         </select>
                     </div>
                     <div class="col-auto">
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="m" value="true" id="hideMatureGames"
+                            <input class="form-check-input" type="checkbox" name="m" value="true" id="hideMatureGames" data-autosubmit
                                 th:checked="${hideMature}">
                             <label class="form-check-label" for="hideMatureGames">Hide mature content</label>
                         </div>
@@ -72,13 +72,12 @@
                     <div class="col-auto ms-auto">
                         <a class="btn btn-sm btn-outline-secondary" th:href="@{/search/games(q=${query})}">Clear
                             filters</a>
-                        <button type="submit" class="btn btn-sm btn-secondary">Apply</button>
                     </div>
                 </div>
 
                 <div th:if="${!#lists.isEmpty(availableGenres)}" class="d-flex flex-wrap gap-2">
                     <th:block th:each="genre, iter : ${availableGenres}">
-                        <input type="checkbox" class="btn-check" name="g" th:value="${genre}"
+                        <input type="checkbox" class="btn-check" name="g" th:value="${genre}" data-autosubmit
                             th:id="|genre-${iter.index}|" th:checked="${#lists.contains(selectedGenres, genre)}">
                         <label class="btn btn-sm btn-outline-primary" th:for="|genre-${iter.index}|"
                             th:text="${genre}">Genre</label>
@@ -90,14 +89,14 @@
             <div th:if="${isPlaylists and !#strings.isEmpty(query)}" class="mt-3">
                 <div class="row g-2 align-items-center">
                     <div class="col-auto">
-                        <select name="s" class="form-select form-select-sm" aria-label="Sort by">
+                        <select name="s" class="form-select form-select-sm" aria-label="Sort by" data-autosubmit>
                             <option value="relevance" th:selected="${sort == 'relevance'}">Relevance</option>
                             <option value="release" th:selected="${sort == 'release'}">Date created</option>
                             <option value="popularity" th:selected="${sort == 'popularity'}">Popularity</option>
                         </select>
                     </div>
                     <div class="col-auto">
-                        <select name="o" class="form-select form-select-sm" aria-label="Order">
+                        <select name="o" class="form-select form-select-sm" aria-label="Order" data-autosubmit>
                             <option value="false" th:selected="${!ascending}">Descending</option>
                             <option value="true" th:selected="${ascending}">Ascending</option>
                         </select>
@@ -105,14 +104,13 @@
                     <div class="col-auto">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" name="m" value="true"
-                                id="hideMaturePlaylists" th:checked="${hideMature}">
+                                id="hideMaturePlaylists" data-autosubmit th:checked="${hideMature}">
                             <label class="form-check-label" for="hideMaturePlaylists">Hide mature content</label>
                         </div>
                     </div>
                     <div class="col-auto ms-auto">
                         <a class="btn btn-sm btn-outline-secondary" th:href="@{/search/playlists(q=${query})}">Clear
                             filters</a>
-                        <button type="submit" class="btn btn-sm btn-secondary">Apply</button>
                     </div>
                 </div>
             </div>
@@ -121,20 +119,19 @@
             <div th:if="${isUsers and !#strings.isEmpty(query)}" class="mt-3">
                 <div class="row g-2 align-items-center">
                     <div class="col-auto">
-                        <select name="s" class="form-select form-select-sm" aria-label="Sort by">
+                        <select name="s" class="form-select form-select-sm" aria-label="Sort by" data-autosubmit>
                             <option value="relevance" th:selected="${sort == 'relevance'}">Relevance</option>
                             <option value="age" th:selected="${sort == 'age'}">Account age</option>
                         </select>
                     </div>
                     <div class="col-auto">
-                        <select name="o" class="form-select form-select-sm" aria-label="Order">
+                        <select name="o" class="form-select form-select-sm" aria-label="Order" data-autosubmit>
                             <option value="false" th:selected="${!ascending}">Descending</option>
                             <option value="true" th:selected="${ascending}">Ascending</option>
                         </select>
                     </div>
                     <div class="col-auto ms-auto">
                         <a class="btn btn-sm btn-outline-secondary" th:href="@{/search/users(q=${query})}">Reset</a>
-                        <button type="submit" class="btn btn-sm btn-secondary">Apply</button>
                     </div>
                 </div>
             </div>
@@ -245,7 +242,6 @@
             </nav>
         </th:block>
     </main>
-    <th:block th:replace="~{fragments/layout :: footer}"></th:block>
     <th:block th:replace="~{fragments/layout :: footer}"></th:block>
 </body>
 

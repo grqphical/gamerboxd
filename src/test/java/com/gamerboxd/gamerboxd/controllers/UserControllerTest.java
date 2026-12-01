@@ -106,6 +106,29 @@ class UserControllerTest {
     }
 
     @Test
+    void followers_listsFollowersOnTheirOwnPage() throws Exception {
+        when(userFollowService.getFollowers(1, false)).thenReturn(List.of(olivia));
+
+        mockMvc.perform(get("/users/1/followers"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("users/follows"))
+                .andExpect(model().attribute("tab", "followers"))
+                .andExpect(model().attribute("people", List.of(olivia)));
+    }
+
+    @Test
+    void following_privateAccount_hiddenFromOthers() throws Exception {
+        john.setPrivacy(UserPrivacy.PRIVATE);
+        signInAs(olivia);
+
+        mockMvc.perform(get("/users/1/following"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("hidden", true))
+                .andExpect(model().attribute("people", List.of()));
+        verify(userFollowService, never()).getFollowing(1);
+    }
+
+    @Test
     void profile_signedIn_showsOwnProfile() throws Exception {
         signInAs(john);
 

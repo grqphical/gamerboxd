@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head(|${user.username} · ${tab == 'followers' ? 'Followers' : 'Following'}|)}"></head>
+
+<body>
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+    <main class="container pt-4" style="max-width: 560px;">
+        <a th:href="@{/users/{id}(id=${user.id})}" class="d-inline-flex align-items-center gap-2 mb-3 text-reset">
+            <span class="avatar" th:text="${#strings.substring(user.username, 0, 1)}">u</span>
+            <span class="fw-medium" th:text="${user.username}">username</span>
+        </a>
+
+        <ul class="nav nav-underline follow-tabs mb-3">
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${tab == 'followers'} ? 'active'"
+                    th:href="@{/users/{id}/followers(id=${user.id})}">
+                    <strong th:text="${followerCount}">0</strong> Followers
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${tab == 'following'} ? 'active'"
+                    th:href="@{/users/{id}/following(id=${user.id})}">
+                    <strong th:text="${followingCount}">0</strong> Following
+                </a>
+            </li>
+        </ul>
+
+        <p class="text-muted text-center py-5" th:if="${hidden}">This account is private.</p>
+        <p class="text-muted text-center py-5" th:if="${!hidden and #lists.isEmpty(people)}"
+            th:text="${tab == 'followers'} ? 'No followers yet.' : 'Not following anyone yet.'">Nobody here yet.</p>
+
+        <div class="list-group list-group-flush follow-list">
+            <a class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-0"
+                th:each="u : ${people}" th:href="@{/users/{id}(id=${u.id})}">
+                <span class="avatar" th:text="${#strings.substring(u.username, 0, 1)}">u</span>
+                <span class="flex-grow-1 min-w-0">
+                    <span class="d-block fw-medium" th:text="${u.username}">username</span>
+                    <small class="d-block text-muted text-truncate" th:if="${!#strings.isEmpty(u.description)}"
+                        th:text="${u.description}">bio</small>
+                </span>
+            </a>
+        </div>
+    </main>
+    <th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+
+</html>

@@ -15,6 +15,7 @@ import com.gamerboxd.gamerboxd.models.Review;
 import com.gamerboxd.gamerboxd.services.GameService;
 import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.ReviewCommentService;
+import com.gamerboxd.gamerboxd.services.ReviewLikeService;
 import com.gamerboxd.gamerboxd.services.ReviewService;
 
 @Controller
@@ -23,13 +24,15 @@ public class ReviewCommentController {
     private final ReviewCommentService reviewCommentService;
     private final GameService gameService;
     private final NotificationService notificationService;
+    private final ReviewLikeService reviewLikeService;
 
     public ReviewCommentController(ReviewService reviewService, ReviewCommentService reviewCommentService,
-            GameService gameService, NotificationService notificationService) {
+            GameService gameService, NotificationService notificationService, ReviewLikeService reviewLikeService) {
         this.reviewService = reviewService;
         this.reviewCommentService = reviewCommentService;
         this.gameService = gameService;
         this.notificationService = notificationService;
+        this.reviewLikeService = reviewLikeService;
     }
 
     @GetMapping("/reviews/{id}")
@@ -73,6 +76,9 @@ public class ReviewCommentController {
         model.addAttribute("gameName", gameService.getGameNames(List.of(review.getGameId())).get(review.getGameId()));
         model.addAttribute("game", gameService.getGameByID(review.getGameId()).orElse(null));
         model.addAttribute("comments", reviewCommentService.getComments(reviewId));
+        model.addAttribute("likeCount", reviewLikeService.getLikeCount(reviewId));
+        model.addAttribute("liked", viewerId != null
+                && reviewLikeService.getLikedReviewIds(List.of(reviewId), viewerId).contains(reviewId));
         model.addAttribute("currentUser", currentUser);
     }
 }

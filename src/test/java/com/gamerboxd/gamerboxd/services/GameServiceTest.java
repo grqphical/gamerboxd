@@ -1,6 +1,7 @@
 package com.gamerboxd.gamerboxd.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -111,7 +112,7 @@ class GameServiceTest {
     void search_mergesOurRatingIntoCachedResultsOnly() {
         Game cached = game(7, "Portal");
         cached.updateRatingGamerboxd(4);
-        when(igdbService.getSearchResults("portal", 10)).thenReturn(List.of(game(7, "Portal"), game(8, "Portal 2")));
+        when(igdbService.getSearchCandidates("portal", true)).thenReturn(List.of(game(7, "Portal"), game(8, "Portal 2")));
         when(gameRepository.findAllById(List.of(7, 8))).thenReturn(List.of(cached));
 
         List<Game> results = gameService.getSearchResultsByName("portal", 10);
@@ -174,5 +175,18 @@ class GameServiceTest {
 
         assertEquals(Map.of(7, "Portal", 8, "Portal 2"), gameService.getGameNames(List.of(7, 8, 7, 9)));
         verify(igdbService, never()).getGame(7);
+    }
+
+    @Test
+    void collageTiles_fillsTheWallWithoutRepeatingRowsOrNeighbours() {
+        List<Game> games = java.util.stream.IntStream.range(0, 12).mapToObj(i -> game(i, "Game " + i)).toList();
+
+        List<Game> tiles = GameService.collageTiles(games, 72, new java.util.Random(1));
+
+        assertEquals(72, tiles.size());
+        for (int i = 1; i < tiles.size(); i++)
+            assertNotEquals(tiles.get(i - 1), tiles.get(i));
+        // 12 covers per row used to repeat the same row over and over
+        assertNotEquals(tiles.subList(0, 12), tiles.subList(12, 24));
     }
 }

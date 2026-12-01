@@ -50,8 +50,21 @@
       });
   });
 
-  // Selects marked data-autosubmit save as soon as a choice is made.
+  // "Show more": reveal the next batch of a list's hidden items.
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-more-for]");
+    if (!button) return;
+    var list = document.getElementById(button.getAttribute("data-more-for"));
+    var step = Number(button.getAttribute("data-more-step"));
+    var hidden = list.querySelectorAll(":scope > .more-hidden");
+    for (var i = 0; i < Math.min(step, hidden.length); i++) hidden[i].classList.remove("more-hidden");
+    var left = hidden.length - step;
+    if (left > 0) button.textContent = "Show more (" + left + ")";
+    else button.remove();
+  });
+
+  // Controls marked data-autosubmit (selects, checkboxes, filter chips) apply as soon as they change.
   document.addEventListener("change", function (event) {
-    if (event.target.matches("select[data-autosubmit]")) event.target.form.submit();
+    if (event.target.matches("[data-autosubmit]")) event.target.form.submit();
   });
 })();
