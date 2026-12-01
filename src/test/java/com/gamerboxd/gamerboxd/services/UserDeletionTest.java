@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Instant;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,8 +16,10 @@ import org.springframework.test.context.ActiveProfiles;
 import com.gamerboxd.gamerboxd.models.Review;
 import com.gamerboxd.gamerboxd.models.ReviewComment;
 import com.gamerboxd.gamerboxd.models.ReviewLike;
+import com.gamerboxd.gamerboxd.models.Notification;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserRole;
+import com.gamerboxd.gamerboxd.repositories.NotificationRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewCommentRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewLikeRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewRepository;
@@ -35,6 +39,8 @@ class UserDeletionTest {
     private ReviewLikeRepository reviewLikeRepository;
     @Autowired
     private ReviewCommentRepository reviewCommentRepository;
+    @Autowired
+    private NotificationRepository notificationRepository;
 
     private User john;
     private User olivia;
@@ -55,6 +61,7 @@ class UserDeletionTest {
         reviewCommentRepository.deleteAll();
         reviewLikeRepository.deleteAll();
         reviewRepository.deleteAll();
+        notificationRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -91,5 +98,19 @@ class UserDeletionTest {
         assertTrue(reviewRepository.existsById(oliviasReview.getId()));
         assertEquals(1, reviewLikeRepository.count());
         assertEquals(0, reviewCommentRepository.count());
+    }
+
+    @Test
+    void deleteUser_removesTheirNotificationsAndKeepsOtherUsersNotifications() {
+        Notification johnsNotification = notificationRepository.save(
+                new Notification(null, Instant.now(), "For John", "Message", john));
+        Notification oliviasNotification = notificationRepository.save(
+                new Notification(null, Instant.now(), "For Olivia", "Message", olivia));
+
+        userService.deleteUser(john.getId());
+
+        assertFalse(userRepository.existsById(john.getId()));
+        assertFalse(notificationRepository.existsById(johnsNotification.getId()));
+        assertTrue(notificationRepository.existsById(oliviasNotification.getId()));
     }
 }

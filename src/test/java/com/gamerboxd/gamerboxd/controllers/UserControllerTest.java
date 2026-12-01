@@ -3,6 +3,8 @@ package com.gamerboxd.gamerboxd.controllers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -334,5 +336,35 @@ class UserControllerTest {
                 .andExpect(redirectedUrl("/login?registered"));
 
         verify(userService).register("ada", "ada@example.com", "s3cret-passphrase");
+    }
+
+    @Test
+    void deleteAccount_ownAccount_redirectsHome() throws Exception {
+        signInAs(john);
+
+        mockMvc.perform(post("/users/1/delete").param("confirmUsername", "john"))
+                .andExpect(redirectedUrl("/?deleted"));
+
+        verify(userService).deleteOwnAccount(1, "john");
+    }
+
+    @Test
+    void deleteAccount_wrongConfirmation_redirectsBackWithError() throws Exception {
+        signInAs(john);
+        doThrow(new IllegalArgumentException("Type your username exactly to confirm."))
+                .when(userService).deleteOwnAccount(1, "nope");
+
+        mockMvc.perform(post("/users/1/delete").param("confirmUsername", "nope"))
+                .andExpect(redirectedUrl("/users/1/settings?deleteError"));
+    }
+
+    @Test
+    void deleteAccount_otherUsersAccount_isForbidden() throws Exception {
+        signInAs(olivia);
+
+        mockMvc.perform(post("/users/1/delete").param("confirmUsername", "john"))
+                .andExpect(status().isForbidden());
+
+        verify(userService, never()).deleteOwnAccount(anyInt(), anyString());
     }
 }

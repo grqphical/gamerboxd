@@ -40,6 +40,7 @@ import com.gamerboxd.gamerboxd.models.Review;
 import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserPrivacy;
 import com.gamerboxd.gamerboxd.models.UserRole;
+import com.gamerboxd.gamerboxd.repositories.NotificationRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewCommentRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewLikeRepository;
 import com.gamerboxd.gamerboxd.repositories.ReviewRepository;
@@ -67,6 +68,9 @@ class UserServiceTest {
 
     @Mock
     private UserFollowRepository userFollowRepository;
+
+    @Mock
+    private NotificationRepository notificationRepository;
 
     @InjectMocks
     private UserService userService;
@@ -331,7 +335,7 @@ class UserServiceTest {
         userService.deleteUser(1);
 
         InOrder order = inOrder(reviewLikeRepository, reviewCommentRepository, reviewRepository,
-                userFollowRepository, userRepository);
+                userFollowRepository, notificationRepository, userRepository);
         order.verify(reviewLikeRepository).deleteByReviewUserId(1);
         order.verify(reviewCommentRepository).deleteByReviewUserId(1);
         order.verify(reviewLikeRepository).deleteByUserId(1);
@@ -339,6 +343,7 @@ class UserServiceTest {
         order.verify(reviewRepository).deleteAll(reviews);
         order.verify(userFollowRepository).deleteByFollowedUserId(1);
         order.verify(userFollowRepository).deleteByFollowingUserId(1);
+        order.verify(notificationRepository).deleteAllByUser_Id(1);
         order.verify(userRepository).deleteById(1);
     }
 
@@ -398,5 +403,32 @@ class UserServiceTest {
     @AfterEach
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void deleteOwnAccount_matchingUsername_deletesUser() {
+        when(userRepository.findById(1)).thenReturn(Optional.of(john()));
+
+        userService.deleteOwnAccount(1, " john ");
+
+        verify(userRepository).deleteById(1);
+    }
+
+    @Test
+    void deleteOwnAccount_wrongUsername_throwsAndDeletesNothing() {
+        when(userRepository.findById(1)).thenReturn(Optional.of(john()));
+
+        assertThrows(IllegalArgumentException.class, () -> userService.deleteOwnAccount(1, "olivia"));
+
+        verify(userRepository, never()).deleteById(anyInt());
+    }
+
+    @Test
+    void deleteOwnAccount_unknownUser_throwsNotFound() {
+        when(userRepository.findById(99)).thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> userService.deleteOwnAccount(99, "john"));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
     }
 }
