@@ -50,4 +50,8 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
     // Games this user reviewed, most recent first
     @Query("select r.gameId from Review r where r.user.id = :userId group by r.gameId order by max(r.createdAt) desc")
     List<Integer> findRecentGameIdsByUserId(@Param("userId") int userId, Pageable page);
+
+    // Trending: one row per game, [gameId, reviewCount], public reviews since a time
+    @Query("select r.gameId, count(r) from Review r where r.createdAt >= :since and (r.user.privacy is null or r.user.privacy <> com.gamerboxd.gamerboxd.models.UserPrivacy.PRIVATE) group by r.gameId order by count(r) desc")
+    List<Object[]> countRecentByGame(@Param("since") Instant since, Pageable page);
 }

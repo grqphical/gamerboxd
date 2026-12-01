@@ -32,6 +32,7 @@ import com.gamerboxd.gamerboxd.models.User;
 import com.gamerboxd.gamerboxd.models.UserRole;
 import com.gamerboxd.gamerboxd.services.FeedService;
 import com.gamerboxd.gamerboxd.services.GameService;
+import com.gamerboxd.gamerboxd.services.HomeGamesService;
 import com.gamerboxd.gamerboxd.services.NotificationService;
 import com.gamerboxd.gamerboxd.services.ReviewCommentService;
 import com.gamerboxd.gamerboxd.services.ReviewLikeService;
@@ -39,6 +40,7 @@ import com.gamerboxd.gamerboxd.services.ReviewLikeService;
 public class GamerboxdControllerTest {
     private FeedService feedService;
     private GameService gameService;
+    private HomeGamesService homeGamesService;
     private ReviewLikeService reviewLikeService;
     private ReviewCommentService reviewCommentService;
     private NotificationService notificationService;
@@ -51,12 +53,13 @@ public class GamerboxdControllerTest {
     void setUp() {
         feedService = mock(FeedService.class);
         gameService = mock(GameService.class);
+        homeGamesService = mock(HomeGamesService.class);
         reviewLikeService = mock(ReviewLikeService.class);
         reviewCommentService = mock(ReviewCommentService.class);
         notificationService = mock(NotificationService.class);
 
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new GamerboxdController(feedService, gameService, reviewLikeService, reviewCommentService, notificationService))
+                new GamerboxdController(feedService, gameService, homeGamesService, reviewLikeService, reviewCommentService, notificationService))
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
 

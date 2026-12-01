@@ -228,6 +228,9 @@ button.poster { width: 100%; padding: 0; border: 0; }
     gap: 1rem 0.9rem;
 }
 .poster-grid.compact { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+/* Home rows hold exactly 8 games: one row of 8, or two rows of 4 on phones */
+.poster-grid.poster-row { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1rem 0.75rem; }
+@media (max-width: 575.98px) { .poster-grid.poster-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .poster-caption { margin-top: 0.45rem; font-size: 0.8rem; line-height: 1.25; }
 .poster-caption .name {
     display: -webkit-box;
