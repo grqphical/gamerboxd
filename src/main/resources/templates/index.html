@@ -40,17 +40,41 @@
         </th:block>
 
         <div class="section-title">
-            <h2>Latest reviews</h2>
+            <h2 th:text="${currentUser} ? 'Your feed' : 'Popular reviews'">Your feed</h2>
             <a th:href="@{/playlists}" class="small">Browse playlists →</a>
         </div>
 
+        <ul class="nav nav-pills mb-3" th:if="${currentUser}">
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${feed == 'for-you'} ? 'active'" th:href="@{/}">For you</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${feed == 'following'} ? 'active'"
+                    th:href="@{/(feed='following')}">Following</a>
+            </li>
+        </ul>
+
         <div class="text-center py-5" th:if="${#lists.isEmpty(reviews)}">
-            <p class="text-muted mb-3">No reviews yet. Be the first.</p>
-            <a class="btn btn-primary" th:href="@{/reviews/new}">Write a review</a>
+            <th:block th:if="${feed == 'following'}">
+                <p class="text-muted mb-3">Nothing here yet. Follow people to see their reviews.</p>
+                <a class="btn btn-primary" th:href="@{/search/users}">Find people</a>
+            </th:block>
+            <th:block th:unless="${feed == 'following'}">
+                <p class="text-muted mb-3">No reviews yet. Be the first.</p>
+                <a class="btn btn-primary" th:href="@{/reviews/new}">Write a review</a>
+            </th:block>
         </div>
 
-        <th:block th:each="r : ${reviews}">
-            <article th:replace="~{fragments/components :: review(${r}, ${reviewGames[r.gameId]}, 'feed')}"></article>
+        <!-- Also served alone by /feed, which the Load more button swaps in for itself -->
+        <th:block th:fragment="feedPage">
+            <th:block th:each="r : ${reviews}">
+                <p class="feed-reason" th:if="${feedReasons[r.id]}" th:text="${feedReasons[r.id].label}">Why</p>
+                <article th:replace="~{fragments/components :: review(${r}, ${reviewGames[r.gameId]}, 'feed')}"></article>
+            </th:block>
+            <div class="text-center my-4" th:if="${nextQuery}" data-feed-more>
+                <!-- Without JS the link opens the next page on its own -->
+                <a class="btn btn-outline-secondary" th:href="|/?${nextQuery}|" th:data-url="|/feed?${nextQuery}|">Load more</a>
+            </div>
         </th:block>
     </main>
     <th:block th:replace="~{fragments/layout :: footer}"></th:block>

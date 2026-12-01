@@ -270,6 +270,8 @@ button.poster { width: 100%; padding: 0; border: 0; }
     border-bottom: 1px solid var(--gb-border);
 }
 .review .poster { width: 68px; flex-shrink: 0; align-self: flex-start; }
+.feed-reason { margin: 1rem 0 0; font-size: 0.8rem; color: var(--gb-muted); }
+.feed-reason + .review { padding-top: 0.4rem; }
 .review-body { min-width: 0; flex: 1; }
 .review-title { font-family: "Space Grotesk", sans-serif; font-size: 1.05rem; font-weight: 600; color: #fff; }
 .review-title:hover { color: var(--gb-accent); text-decoration: none; }
